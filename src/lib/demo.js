@@ -4,12 +4,12 @@ import ROUTE from './demoRoute.json';
 import { AREAS } from './entities.js';
 import { decimal, itemTotal } from './finance.js';
 import { findRoute } from './route.js';
-import { hourOf, nextAt } from './schedule.js';
+import { EVERY_DAY, hourOf, nextAt } from './schedule.js';
 import { today } from './scope.js';
 
 const KEY = 'lumus-demo';
 const WHO = 'lumus-demo-pessoa';
-const VERSION = 3; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
+const VERSION = 4; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const now = () => new Date().toISOString();
 const fail = (message, code) => { throw Object.assign(new Error(message), { code }); };
@@ -39,8 +39,9 @@ const nameOf = (id) => t('profiles').find((p) => p.id === id)?.name;
 
 // Quem vê o quê (com banco, isto é regra dele)
 const BY_USER = ['preferences', 'telegram_links', 'push_subscriptions', 'notifications', 'assistants', 'assistant_access', 'assistant_log', 'active_tabs'];
+const CLOCK = ['alarms', 'timers'];
 const BY_OWNER = ['office_agents', 'office_tasks', 'place_rules', 'scheduled_messages'];
-const visible = (table, r, me) => (BY_USER.includes(table) ? r.user_id === me : BY_OWNER.includes(table) ? r.owner_id === me : r.owner_id === me || r.visibility !== 'private');
+const visible = (table, r, me) => (CLOCK.includes(table) ? r.owner_id === me || r.other_id === me : BY_USER.includes(table) ? r.user_id === me : BY_OWNER.includes(table) ? r.owner_id === me : r.owner_id === me || r.visibility !== 'private');
 
 const plus = (date, step) => { const d = new Date(`${date}T12:00:00`); const day = d.getDate(); if (step === 'daily') d.setDate(day + 1); else if (step === 'weekly') d.setDate(day + 7); else { d.setMonth(d.getMonth() + (step === 'yearly' ? 12 : 1)); if (d.getDate() !== day) d.setDate(0); } return d.toLocaleDateString('sv'); };
 const notify = (user_id, title, body, url) => { t('notifications').unshift({ id: crypto.randomUUID(), user_id, title, body, url, read_at: null, created_at: now() }); window.dispatchEvent(new Event('lumus-avisos')); };
@@ -60,7 +61,30 @@ function sumList(id) {
 }
 const version = () => FINANCE.map((n) => `${t(n).length}:${t(n).reduce((m, r) => (r.updated_at > m ? r.updated_at : m), '')}`).join('|');
 
+// ---- Relógio (037) ----
+const nextRing = (r) => { r.next_at = r.active ? nextAt(r.days || EVERY_DAY, r.at.slice(0, 5)) : null; };
+function ringDue() {
+  const ring = (r, kind, due) => [r.for_me && r.owner_id, !r.other_off && r.other_id].filter(Boolean).forEach((user_id) => t('rings').push({ id: crypto.randomUUID(), user_id, kind, source_id: r.id, by_id: r.owner_id === user_id ? null : r.owner_id, label: r.label, sound: r.sound, snooze: kind === 'alarm' ? r.snooze : 1, due_at: due, ring_at: due }));
+  const late = (iso) => new Date(iso) < Date.now() - 600000;
+  t('alarms').filter((a) => a.active && a.next_at <= now()).forEach((a) => { if (!late(a.next_at)) ring(a, 'alarm', a.next_at); a.active = Boolean(a.days); nextRing(a); });
+  t('timers').filter((m) => m.ends_at && m.ends_at <= now()).forEach((m) => { if (!late(m.ends_at)) ring(m, 'timer', m.ends_at); m.ends_at = null; m.left_s = null; });
+  state.db.rings = t('rings').filter((r) => !late(r.ring_at));
+}
+
 const rpc = {
+  clock_tick: () => { ringDue(); return t('rings').filter((r) => r.user_id === demoUser()).map(copy); },
+  ring_answer: ({ p_id, p_snooze }) => { const r = t('rings').find((x) => x.id === p_id); if (!r) return; if (p_snooze) r.ring_at = new Date(Date.now() + r.snooze * 60000).toISOString(); else state.db.rings = t('rings').filter((x) => x !== r); },
+  alarm_mute: ({ p_id, p_off }) => { t('alarms').find((a) => a.id === p_id).other_off = p_off; },
+  timer_do: ({ p_id, p_do }) => {
+    const m = t('timers').find((x) => x.id === p_id) || fail('Este temporizador não existe mais.');
+    const left = () => (m.ends_at ? Math.max(1, Math.ceil((new Date(m.ends_at) - Date.now()) / 1000)) : m.left_s ?? m.seconds);
+    const run = (s) => { m.ends_at = new Date(Date.now() + s * 1000).toISOString(); m.left_s = null; };
+    if (p_do === 'start') run(left());
+    if (p_do === 'pause') { m.left_s = left(); m.ends_at = null; }
+    if (p_do === 'reset') { m.ends_at = null; m.left_s = null; }
+    if (p_do === 'more') { if (m.ends_at) run(left() + 60); else m.left_s = left() + 60; }
+    return copy(m);
+  },
   finance_data: () => ({ version: version(), debts: copy(t('debts')).sort((a, b) => (a.due || '~').localeCompare(b.due || '~') || (a.due_date || '~').localeCompare(b.due_date || '~') || a.title.localeCompare(b.title)),
     incomes: copy(t('incomes')).sort((a, b) => a.month.localeCompare(b.month) || a.title.localeCompare(b.title)), items: copy(t('debt_items')).sort((a, b) => a.created_at.localeCompare(b.created_at)),
     imports: t('finance_imports').map(({ before: _, touched: _t, gone: _g, ...m }) => ({ ...m })) }),
@@ -180,7 +204,7 @@ const rpc = {
   end_trip: ({ p_id }) => { const trip = t('trips').find((x) => x.id === p_id && x.status === 'active') || fail('Este trajeto já terminou.'); close(trip, 'ended', now()); return null; },
   send_position: ({ p_trip }) => { advance(); return t('trips').find((x) => x.id === p_trip)?.status || 'none'; },
 };
-const QUIET = ['finance_data', 'export_area', 'send_position', 'chat_read']; // só leem ou andam sozinhas
+const QUIET = ['finance_data', 'export_area', 'send_position', 'chat_read', 'clock_tick']; // só leem ou andam sozinhas
 
 function areaRows(id) {
   const topics = t('topics').filter((x) => x.area === id);
@@ -277,6 +301,7 @@ const DEFAULTS = {
   chores: { recurrence: 'none', done: false }, topic_items: { done: false }, tasks: { done: false }, shopping_items: { done: false }, workouts: { done: false }, goals: { progress: 0 }, pdi_actions: { progress: 0 },
   bills: { recurrence: 'none', paid: false }, events: { google_id: null, cancelled_at: null }, place_rules: { active: true, last_fired_at: null }, messages: { read_at: null }, scheduled_messages: { active: true, days: null },
   office_agents: { client_id: null, can_delegate: false, needs_approval: false }, office_tasks: { status: 'fila', urgent: false, by_agent: false, from_agent: null, note: null, answer: null },
+  alarms: { for_me: true, other_id: null, label: '', days: null, sound: 'sino', snooze: 5, active: true, other_off: false }, timers: { for_me: true, other_id: null, label: '', sound: 'digital', ends_at: null, left_s: null },
   debts: { status: 'Em aberto', shopping: null }, debt_items: { done: false },
 };
 function insert(table, data) {
@@ -286,6 +311,7 @@ function insert(table, data) {
   if (table === 'messages') r.sender_id = me;
   if (FINANCE.includes(table)) stamp(money(r));
   if (table === 'debt_items') item(r);
+  if (table === 'alarms') nextRing(r);
   t(table).unshift(r);
   if (table === 'debt_items') sumList(r.debt_id);
   if (table === 'messages') answer(r);
@@ -297,6 +323,7 @@ function change(table, r, patch) {
   if (FINANCE.includes(table)) { stamp(money(r)); if (r.shopping) sumList(r.id); }
   if (table === 'debt_items') { item(r); sumList(r.debt_id); }
   if (table === 'scheduled_messages' && r.days) r.send_at = nextAt(r.days, hourOf(r.send_at));
+  if (table === 'alarms') nextRing(r);
   if (r.done && 'doing' in r) r.doing = false;
   if (table === 'chores' && r.done && !was.done) {
     if (r.visibility === 'couple') DEMO_USERS.forEach((u) => notify(u.id, 'Tarefa concluída', `${nameOf(demoUser())} concluiu: ${r.title}`, '/casa'));
@@ -332,7 +359,7 @@ export const demoApi = {
   rpc: async (fn, args = {}) => {
     if (!rpc[fn]) fail('Indisponível no modo demonstração.');
     const out = await rpc[fn](args);
-    if (!QUIET.includes(fn)) save(); else if (fn === 'chat_read') store();
+    if (!QUIET.includes(fn)) save(); else if (fn === 'chat_read' || fn === 'clock_tick') store();
     return out;
   },
   trail: async (id) => { const trip = t('trips').find((x) => x.id === id); if (!trip?.path) return []; const p = along(trip.path, walked(trip)); return [...p.done, p.at].map(([lng, lat]) => ({ lng, lat })); },

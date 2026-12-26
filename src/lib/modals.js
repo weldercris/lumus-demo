@@ -2,7 +2,7 @@
 // para não fechar quando a pessoa seleciona um texto e solta o mouse do lado de fora
 const outside = (e) => {
   const d = e.target;
-  if (!(d instanceof HTMLDialogElement) || d.classList.contains('sheet')) return null; // o menu Mais tem o fechar dele
+  if (!(d instanceof HTMLDialogElement) || d.matches('.sheet, .ringing')) return null; // o menu Mais tem o fechar dele, e o alarme só fecha ao responder
   const r = d.getBoundingClientRect();
   return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom ? d : null;
 };

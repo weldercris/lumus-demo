@@ -30,7 +30,7 @@ export default function Layout({ children }) {
   // Tudo o que não está na barra de baixo
   const groups = [
     { wide: true, items: [{ to: '/agenda', label: 'Agenda', icon: 'agenda' }, { to: '/localizacao', label: 'Localização', icon: 'localizacao' }] },
-    { title: 'Aplicativo', items: [{ to: '/automacoes', label: 'Automações', icon: 'automacoes' }, { to: '/avisos', label: 'Avisos', icon: 'avisos', count: notices }, { to: '/novidades', label: 'Novidades', icon: 'novidades' }, { to: '/ajustes', label: 'Ajustes', icon: 'ajustes', photo: user.photo }, ...(pin?.admin ? [{ to: '/usuarios', label: 'Usuários', icon: 'usuarios' }] : [])] },
+    { title: 'Aplicativo', items: [{ to: '/relogio', label: 'Relógio', icon: 'relogio' }, { to: '/automacoes', label: 'Automações', icon: 'automacoes' }, { to: '/avisos', label: 'Avisos', icon: 'avisos', count: notices }, { to: '/novidades', label: 'Novidades', icon: 'novidades' }, { to: '/ajustes', label: 'Ajustes', icon: 'ajustes', photo: user.photo }, ...(pin?.admin ? [{ to: '/usuarios', label: 'Usuários', icon: 'usuarios' }] : [])] },
     { title: 'Suas áreas', manage: true, items: list.filter((a) => a.mobile).map((a) => ({ to: areaHref(a.id), label: a.name, icon: a.icon, color: a.color })) },
   ];
   const inMore = groups.some((g) => g.items.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`)));

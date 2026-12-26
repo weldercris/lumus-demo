@@ -8,7 +8,7 @@ export const useChat = () => useContext(ChatContext);
 
 const PAGE = 100;
 // O ambiente local não tem o serviço de tempo real; lá a tela só consulta
-const hasRealtime = !isDemo && !/\/\/localhost/.test(import.meta.env.VITE_SUPABASE_URL || '');
+export const hasRealtime = !isDemo && !/\/\/localhost/.test(import.meta.env.VITE_SUPABASE_URL || '');
 
 async function fetchPage(before) {
   if (isDemo) return before ? [] : api.list('messages');

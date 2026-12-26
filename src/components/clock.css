@@ -1,0 +1,41 @@
+.clock-list .alarm-time { font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.clock-list .off { opacity: .6; }
+.clock-list div.row { cursor: default; }
+.toggle { appearance: none; flex: none; position: relative; width: 56px !important; height: 32px !important; min-height: 0 !important; margin: 0; padding: 0; border: 0; border-radius: 16px; background: #B9B5D2; cursor: pointer; transition: background .15s; }
+.toggle::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.toggle:checked { background: var(--ink); }
+.toggle:checked::after { transform: translateX(24px); background: var(--lime); }
+.toggle:disabled { opacity: .5; }
+.timer-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.timer-head { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.timer-left, .watch { font-size: 3rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.timer-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.timer-bar i { display: block; height: 100%; background: var(--ink); }
+.stopwatch { align-items: center; padding: 24px 16px; }
+.watch { font-size: clamp(2.8rem, 15vw, 5rem); }
+.laps { width: 100%; max-width: 480px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.laps :is(th, td) { padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--line); }
+.snoozed { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.clock-help { font-size: .9rem; }
+.time-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sound-field { display: flex; gap: 8px; align-items: center; }
+.sound-field select { flex: 1; min-width: 0; }
+.big-time :is(input, select) { font-size: 1.5rem; font-weight: 800; }
+dialog.ringing[open] { align-items: center; text-align: center; background: var(--ink); color: #fff; padding: 28px 24px; }
+.ringing > .btn { width: 100%; }
+.ringing .btn.ghost { border-color: #fff; color: #fff; }
+.ringing small { color: #fff; }
+.ring-time { font-size: 4rem; font-weight: 800; line-height: 1; }
+.ring-stop { min-height: 72px; font-size: 1.4rem; }
+.ring-mute { color: var(--lime); font-weight: 700; }
+.ring-icon { color: var(--lime); animation: balanco .5s ease-in-out infinite alternate; }
+@keyframes balanco { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+dialog.night { position: fixed; inset: 0; margin: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; background: #000; color: #C9C5E6; transform: none; animation: none; }
+dialog.night[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+.night-time { font-size: min(30vw, 55vh); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.night-next { display: inline-flex; align-items: center; gap: 8px; color: var(--lime); font-weight: 700; }
+.night small { color: #8F8BB0; }
+.night-close { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #ffffff1a; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .ring-icon { animation: none; } }
+.clock-tabs { flex-wrap: nowrap; }
+@media (max-width: 480px) { .clock-tabs button { flex: 1 1 auto; padding: 0 6px; font-size: .95rem; } }

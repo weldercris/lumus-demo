@@ -1,5 +1,12 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.23', date: '2026-12-26', title: 'Relógio: alarmes, temporizador e cronômetro', items: [
+    'A tela Relógio tem alarmes, temporizador e cronômetro. No computador, ela fica no topo; no celular, em Mais.',
+    'Crie um alarme só para você, só para a outra pessoa ou para os dois. Quem recebe é avisado e pode desligar o seu.',
+    'Escolha os dias, o som e por quanto tempo adiar. Com o Lumus aberto, o alarme toca até você responder; fechado, o aviso se repete com vibração.',
+    'O temporizador também pode ser dos dois: qualquer um pausa, continua ou soma um minuto.',
+    'O modo Cabeceira mostra um relógio grande e mantém a tela acesa, para o alarme tocar alto de manhã.',
+  ] },
   { version: '2.22', date: '2026-12-26', title: 'Lumus para mais pessoas, cada uma no seu espaço', items: [
     'O Lumus agora pode receber outras pessoas. Cada uma tem o próprio espaço, sozinha ou em dupla, e ninguém vê nada de outro espaço.',
     'Quem quiser usar pode pedir acesso na tela de entrada. O pedido chega a quem administra o Lumus, que aprova e envia um código.',
