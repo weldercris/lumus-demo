@@ -2,12 +2,12 @@
 .fin-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .fin-table :is(th, td) { padding: 8px 10px; text-align: right; white-space: nowrap; border-top: 1px solid var(--line); }
 .fin-table thead th { border-top: 0; color: var(--muted); font-size: .85rem; font-weight: 500; }
-.fin-table :is(th, td):first-child { position: sticky; left: 0; background: #fff; text-align: left; font-weight: 600; white-space: normal; min-width: 104px; }
+.fin-table :is(th, td):first-child { position: sticky; left: 0; background: var(--card); text-align: left; font-weight: 600; white-space: normal; min-width: 104px; }
 .fin-table tfoot :is(th, td) { font-weight: 800; }
-.fin-table .minus { color: #8E1F4F; }
+.fin-table .minus { color: var(--wine); }
 .fin-file { position: relative; flex-direction: row; cursor: pointer; }
 .fin-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.fin-file:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.fin-file:focus-within { outline: 3px solid var(--text); outline-offset: 2px; }
 .fin-rows { list-style: none; margin: 0; padding: 0; }
 .fin-rows li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 4px; }
 .fin-rows del { color: var(--muted); }
@@ -17,23 +17,23 @@
 /* Módulo Finanças */
 @media (max-width: 480px) { .fin-table :is(th, td) { padding: 8px 6px; } .fin-month select { font-size: 1rem !important; padding: 10px 4px; } }
 .fin { display: flex; flex-direction: column; gap: 12px; }
-.fin-head { display: flex; align-items: center; gap: 10px; color: var(--area); }
+.fin-head { display: flex; align-items: center; gap: 10px; color: var(--area-text); }
 .fin-tabs { flex-wrap: nowrap; }
 .fin-tabs a { flex: 1; justify-content: center; padding: 0 8px; }
 @media (max-width: 380px) { .fin-tabs { gap: 4px; } .fin-tabs a { padding: 0 2px; font-size: .85rem; } }
 .fin-month { display: flex; gap: 8px; }
-.fin-month button { flex: none; width: 48px; border: 0; border-radius: 14px; background: #fff; display: grid; place-items: center; }
+.fin-month button { flex: none; width: 48px; border: 0; border-radius: 14px; background: var(--card); display: grid; place-items: center; }
 .fin-month select { text-align: center; text-align-last: center; font-size: 1.15rem; font-weight: 700; }
 .fin-numbers { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; }
-.fin-numbers .minus { color: #8E1F4F; }
+.fin-numbers .minus { color: var(--wine); }
 .fin-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fin-value { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
 .fin-paid :is(strong, .fin-value) { text-decoration: line-through; color: var(--muted); font-weight: 500; }
-.fin-late :is(strong, small, .fin-value) { color: #B3261E; }
+.fin-late :is(strong, small, .fin-value) { color: var(--red); }
 .fin-late small::first-line { font-weight: 600; }
 .fin-link { flex-direction: row; align-items: center; justify-content: space-between; text-decoration: none; font-weight: 600; }
 .fin-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-.fin-filters .on { border: 2px solid var(--ink); font-weight: 700; }
+.fin-filters .on { border: 2px solid var(--text); font-weight: 700; }
 .fin-found .link { padding: 0; }
 .fin-old { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; color: var(--muted); }
 .fin-note { position: fixed; z-index: 3; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px #0004; }
@@ -41,7 +41,7 @@
 .chart { position: relative; touch-action: pan-y; }
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart text { fill: var(--muted); font-size: 12px; }
-.chart:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
+.chart:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; border-radius: 8px; }
 .chart-tip { position: absolute; top: 0; z-index: 1; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: #fff; font-size: .85rem; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .chart-tip span { display: flex; align-items: center; gap: 6px; }
 .chart-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .9rem; }
@@ -49,7 +49,7 @@
 .chart-key i, .chart-tip i { flex: none; width: 12px; height: 12px; border-radius: 4px; }
 .pie { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 20px; align-items: center; }
 .pie svg { width: 100%; }
-.pie path { stroke: #fff; stroke-width: 2; stroke-linejoin: round; transition: opacity .15s; }
+.pie path { stroke: var(--card); stroke-width: 2; stroke-linejoin: round; transition: opacity .15s; }
 .pie .dim { opacity: .3; }
 .pie .chart-key { display: grid; gap: 2px; }
 .pie .chart-key li { padding: 6px 8px; border-radius: 8px; }
@@ -62,7 +62,7 @@
 .shop-new .btn { padding: 0; display: grid; place-items: center; }
 @media (max-width: 480px) { .shop-new { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px; } .shop-new input:first-child { grid-column: 1 / -1; } }
 .shop-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.shop-bar i { display: block; height: 100%; border-radius: 4px; background: var(--area); }
+.shop-bar i { display: block; height: 100%; border-radius: 4px; background: var(--area-text); }
 .shop-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (min-width: 900px) { .fin-tabs, .fin-add, .fin-month { align-self: flex-start; min-width: 460px; } .fin-note { bottom: 24px; } }
 @media (min-width: 1200px) { .fin-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }

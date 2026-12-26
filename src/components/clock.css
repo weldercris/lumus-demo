@@ -10,7 +10,7 @@
 .timer-head { display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .timer-left, .watch { font-size: 3rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .timer-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.timer-bar i { display: block; height: 100%; background: var(--ink); }
+.timer-bar i { display: block; height: 100%; background: var(--accent); }
 .stopwatch { align-items: center; padding: 24px 16px; }
 .watch { font-size: clamp(2.8rem, 15vw, 5rem); }
 .laps { width: 100%; max-width: 480px; border-collapse: collapse; font-variant-numeric: tabular-nums; }

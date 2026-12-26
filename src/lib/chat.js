@@ -34,6 +34,10 @@ async function removeRows(rows) {
 }
 const merge = (old, fresh) => [...new Map([...(old || []), ...fresh].map((m) => [m.id, m])).values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
 
+// Apagar uma mensagem tira também a citação dela nas respostas, como no banco
+const without = (list, gone) => list?.filter((m) => !gone(m.id)).map((m) => (m.reply_to && gone(m.reply_to) ? { ...m, reply_to: null } : m));
+const replying = (id) => (id ? { reply_to: id } : {});
+
 // Conversa carregada uma vez para o app todo: a tela usa a lista e o menu usa o número de não lidas
 export function useChatState(userId) {
   const [messages, setMessages] = useState(null);
@@ -42,6 +46,8 @@ export function useChatState(userId) {
   const live = useRef(false);
   const known = useRef([]);
   known.current = messages || [];
+  const [quotes, setQuotes] = useState({}); // mensagens respondidas que ainda não estão na tela, por id
+  const asked = useRef(new Set());
 
   const refresh = useCallback(async () => {
     const before = new Set(known.current.map((m) => m.id));
@@ -51,7 +57,7 @@ export function useChatState(userId) {
       const since = rows.length === PAGE ? rows.at(-1).created_at : '';
       // O que já estava na tela e não veio mais foi apagado. O que chegou durante a consulta fica
       const gone = (m) => before.has(m.id) && !got.has(m.id) && m.created_at > since;
-      setMessages((old) => { if (!old) setMore(rows.length === PAGE); return merge(old?.filter((m) => !gone(m)), rows); });
+      setMessages((old) => { if (!old) setMore(rows.length === PAGE); const out = new Set(old?.filter(gone).map((m) => m.id)); return merge(without(old, (id) => out.has(id)), rows); });
       setError('');
     } catch (e) { setError(e.message); }
   }, []);
@@ -67,12 +73,25 @@ export function useChatState(userId) {
     const back = () => { if (!document.hidden) refresh(); };
     document.addEventListener('visibilitychange', back);
     const channel = hasRealtime && supabase.channel('mensagens')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, ({ eventType, new: row, old: del }) => (eventType === 'DELETE' ? setMessages((old) => old?.filter((m) => m.id !== del.id)) : setMessages((old) => merge(old, [row]))))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, ({ eventType, new: row, old: del }) => (eventType === 'DELETE' ? setMessages((old) => without(old, (id) => id === del.id)) : setMessages((old) => merge(old, [row]))))
       .subscribe((status) => { live.current = status === 'SUBSCRIBED'; });
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', back); if (channel) supabase.removeChannel(channel); };
   }, [refresh]);
 
-  const send = async (body, to) => { const row = await api.insert('messages', { body, recipient_id: to, ...(isDemo && { sender_id: userId }) }); setMessages((old) => merge(old, [row])); };
+  // A resposta pode citar uma mensagem antiga, fora das carregadas
+  useEffect(() => {
+    if (isDemo || !messages) return;
+    const here = new Set(messages.map((m) => m.id));
+    const ids = [...new Set(messages.map((m) => m.reply_to))].filter((id) => id && !here.has(id) && !asked.current.has(id)).slice(0, 100);
+    if (!ids.length) return;
+    ids.forEach((id) => asked.current.add(id));
+    supabase.from('messages').select('*').in('id', ids).then(({ data, error: e }) => {
+      if (e) ids.forEach((id) => asked.current.delete(id)); // tenta de novo na próxima atualização
+      else setQuotes((old) => ({ ...old, ...Object.fromEntries(data.map((m) => [m.id, m])) }));
+    });
+  }, [messages]);
+
+  const send = async (body, to, reply) => { const row = await api.insert('messages', { body, recipient_id: to, ...replying(reply), ...(isDemo && { sender_id: userId }) }); setMessages((old) => merge(old, [row])); };
   const sendMedia = async (bucket, blob, ext, to, fields) => {
     const path = `${userId}/${to}/${crypto.randomUUID()}.${ext}`;
     await api.putMedia(bucket, path, blob);
@@ -84,12 +103,19 @@ export function useChatState(userId) {
     keepAudio(path, blob);
     setMessages((old) => merge(old, [row]));
   };
-  const sendAudio = (blob, seconds, to) => sendMedia('chat-audio', blob, extOf(blob.type), to, (audio_path) => ({ body: audioText(seconds), audio_path, audio_seconds: seconds }));
-  const sendFile = (file, caption, to) => sendMedia('chat-files', file.blob, file.ext, to, (file_path) => ({ body: caption || fileText(file_path, file.name), file_path, file_name: file.name, file_size: file.size }));
+  const sendAudio = (blob, seconds, to, reply) => sendMedia('chat-audio', blob, extOf(blob.type), to, (audio_path) => ({ body: audioText(seconds), audio_path, audio_seconds: seconds, ...replying(reply) }));
+  const sendFile = (file, caption, to, reply) => sendMedia('chat-files', file.blob, file.ext, to, (file_path) => ({ body: caption || fileText(file_path, file.name), file_path, file_name: file.name, file_size: file.size, ...replying(reply) }));
   // extra: { lat, lng, accuracy } ou { trip_id }
-  const sendPlace = async (body, extra, to) => { const row = await api.insert('messages', { body, recipient_id: to, ...extra, ...(isDemo && { sender_id: userId }) }); setMessages((old) => merge(old, [row])); };
+  const sendPlace = async (body, extra, to, reply) => { const row = await api.insert('messages', { body, recipient_id: to, ...extra, ...replying(reply), ...(isDemo && { sender_id: userId }) }); setMessages((old) => merge(old, [row])); };
   const older = async () => { const rows = await fetchPage(messages[0].created_at); setMore(rows.length === PAGE); setMessages((old) => merge(old, rows)); };
-  const remove = async (rows) => { await removeRows(rows); const ids = new Set(rows.map((m) => m.id)); setMessages((old) => old?.filter((m) => !ids.has(m.id))); };
+  // Carrega as anteriores até chegar na mensagem
+  const reach = async (id) => {
+    let rows = known.current;
+    let full = more;
+    while (full && !rows.some((m) => m.id === id)) { const page = await fetchPage(rows[0].created_at); full = page.length === PAGE; rows = merge(rows, page); }
+    setMore(full); setMessages((old) => merge(rows, old || []));
+  };
+  const remove = async (rows) => { await removeRows(rows); const ids = new Set(rows.map((m) => m.id)); setMessages((old) => without(old, (id) => ids.has(id))); };
   // A conversa inteira, também o que ainda não foi carregado na tela
   const clear = async (peer) => {
     const mine = (m) => m.sender_id === peer || m.recipient_id === peer;
@@ -113,5 +139,5 @@ export function useChatState(userId) {
 
   const unreadFrom = (id) => (messages || []).filter((m) => m.sender_id === id && !m.read_at).length;
   const unread = (messages || []).filter((m) => m.sender_id !== userId && !m.read_at).length;
-  return { messages, more, error, unread, unreadFrom, send, sendAudio, sendFile, sendPlace, older, markRead, remove, clear, count };
+  return { messages, quotes, reach, more, error, unread, unreadFrom, send, sendAudio, sendFile, sendPlace, older, markRead, remove, clear, count };
 }

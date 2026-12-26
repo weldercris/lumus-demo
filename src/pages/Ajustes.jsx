@@ -3,6 +3,7 @@ import { Compass } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { api, isDemo, supabase } from '../lib/api.js';
 import DemoPeople from '../components/DemoPeople.jsx';
+import Appearance, { THEMES } from '../components/Appearance.jsx';
 import Access from '../components/Access.jsx';
 import Avatar from '../components/Avatar.jsx';
 import Pair, { licenseText } from '../components/Pair.jsx';
@@ -13,6 +14,7 @@ import Fold from '../components/Fold.jsx';
 import { disablePush, enablePush } from '../lib/push.js';
 import { shownAreas } from '../lib/areas.js';
 import { defaultVisibility } from '../lib/scope.js';
+import { appTheme, useTheme } from '../lib/theme.js';
 import { useSession } from '../session.js';
 
 export default function Ajustes() {
@@ -25,6 +27,7 @@ export default function Ajustes() {
   const [totp, setTotp] = useState(null);
   const [mfaOn, setMfaOn] = useState(false);
   const [token, setToken] = useState('');
+  const theme = useTheme(appTheme);
   const [msg, setMsg] = useState('');
   const [waiting, setWaiting] = useState(0); // tarefas dos assistentes que esperam a pessoa
 
@@ -83,6 +86,7 @@ export default function Ajustes() {
         <button className="btn">Salvar</button>
       </form>
       </Fold>
+      <Fold {...fold('aparencia')} icon="aparencia" title="Aparência" hint={`Tema: ${THEMES[theme].toLowerCase()}`}><Appearance /></Fold>
       {pin && <Fold {...fold('dupla')} icon="casal" title="Dupla e licença" hint={pin.offer && !partner ? `${pin.offer.name}: convite para dividir` : `${partner ? `Você e ${partner.name}` : 'Só você'} · ${licenseText(pin)}`}><Pair pin={pin} partner={partner} run={run} reload={reload} /></Fold>}
       <Fold {...fold('areas')} icon="areas" title="Quem vê o que você cria" hint="A sugestão de cada área para registros novos">
         <p className="muted">Cada área mostra o que é seu e o que é dos dois. O que é só seu, só você vê. Escolha o que vem marcado nos registros novos; o que já foi criado não muda, e Finanças são sempre dos dois. Para criar, ordenar ou ocultar, vá em <Link to="/areas?gerenciar=1">Gerenciar áreas</Link>.</p>
@@ -116,7 +120,7 @@ export default function Ajustes() {
       {mfaOn ? <p className="muted">Segundo fator ativo.</p> : <button className="btn ghost" onClick={startMfa}>Ativar segundo fator (app autenticador)</button>}
       {totp && (
         <div className="panel">
-          <img alt="QR code do segundo fator" width="180" height="180" src={totp.totp.qr_code} />
+          <img style={{ background: '#fff' }} alt="QR code do segundo fator" width="180" height="180" src={totp.totp.qr_code} />
           <p className="code">{totp.totp.secret}</p>
           <div className="quick">
             <input aria-label="Código de 6 dígitos" inputMode="numeric" value={token} onChange={(e) => setToken(e.target.value)} />

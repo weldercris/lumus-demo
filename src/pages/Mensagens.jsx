@@ -6,6 +6,7 @@ import AudioPlayer from '../components/AudioPlayer.jsx';
 import AudioRecorder from '../components/AudioRecorder.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { LocationCard, LocationView, ShareLocation, TripCard } from '../components/ChatLocation.jsx';
+import { Quote, ReplyBar, ReplyRow } from '../components/ChatReply.jsx';
 import { useConfirm } from '../components/Confirm.jsx';
 import Navigation from '../components/Navigation.jsx';
 import ScheduleForm from '../components/ScheduleForm.jsx';
@@ -44,7 +45,7 @@ export default function Mensagens() {
 
 function Conversa({ peer, tabs }) {
   const { user, partner, pin } = useSession();
-  const { messages: all, more, error, unreadFrom, send, sendAudio, sendFile, older, markRead, remove } = useChat();
+  const { messages: all, quotes, reach, more, error, unreadFrom, send, sendAudio, sendFile, older, markRead, remove } = useChat();
   const [confirm, confirmModal] = useConfirm();
   const [picked, setPicked] = useState(null); // ids marcados para apagar; null fora da seleção
   const messages = all?.filter((m) => m.sender_id === peer?.id || m.recipient_id === peer?.id);
@@ -58,10 +59,15 @@ function Conversa({ peer, tabs }) {
   const files = usePending();
   const [menu, setMenu] = useState(false); // no celular, os botões ficam atrás do +
   const [photo, setPhoto] = useState(null);
+  const [reply, setReply] = useState(null); // id da mensagem que a pessoa está respondendo
+  const [goal, setGoal] = useState(null); // id da mensagem citada que ela tocou para ver
+  const [lit, setLit] = useState(null);
   const box = useRef(null);
   const field = useRef(null);
   const atEnd = useRef(true);
   const last = messages?.at(-1)?.id;
+  const answered = messages?.find((m) => m.id === reply); // some se a mensagem for apagada
+  const nameOf = (m) => (m.sender_id === user.id ? 'você' : peer.name);
   const later = useScheduled();
   const waiting = (later.rows || []).filter((r) => r.recipient_id === peer?.id);
   const [plan, setPlan] = useState(null); // {} agenda uma nova; { row } abre a que já existe
@@ -75,8 +81,21 @@ function Conversa({ peer, tabs }) {
     return () => document.removeEventListener('visibilitychange', read);
   }, [unread, markRead, peer]);
   // Mensagem nova desce a conversa, menos se a pessoa estiver relendo as antigas
-  useLayoutEffect(() => { if (atEnd.current && box.current) box.current.scrollTop = box.current.scrollHeight; }, [last]);
+  useLayoutEffect(() => { if (atEnd.current && box.current) box.current.scrollTop = box.current.scrollHeight; }, [last, reply]);
   useLayoutEffect(() => { const f = field.current; if (!f) return; f.style.height = 'auto'; f.style.height = `${Math.min(f.scrollHeight + 2, 140)}px`; }, [text, picked, recording]);
+
+  useEffect(() => {
+    const row = goal && document.getElementById(`m-${goal}`);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center' }); row.focus({ preventScroll: true });
+    setGoal(null); setLit(goal);
+  }, [goal, all]);
+  useEffect(() => { if (!lit) return undefined; const timer = setTimeout(() => setLit(null), 1600); return () => clearTimeout(timer); }, [lit]);
+  const show = async (id) => {
+    setGoal(id);
+    if (!messages.some((m) => m.id === id)) try { await reach(id); } catch (err) { setGoal(null); setFail(err.message); }
+  };
+  const answer = (id) => { setReply(id); setFail(''); field.current?.focus(); };
 
   const submit = async (e) => {
     e?.preventDefault();
@@ -86,13 +105,14 @@ function Conversa({ peer, tabs }) {
     try {
       // O texto é a legenda do primeiro. O que já foi sai da lista, para tentar de novo só o resto
       let caption = body;
-      for (const f of files.items) { await sendFile(f, caption, peer.id); files.drop(f.id); if (caption) { caption = ''; setText(''); } }
-      if (caption) { await send(caption, peer?.id); setText(''); }
+      let to = answered?.id; // só a primeira leva a citação
+      for (const f of files.items) { await sendFile(f, caption, peer.id, to); to = null; setReply(null); files.drop(f.id); if (caption) { caption = ''; setText(''); } }
+      if (caption) { await send(caption, peer?.id, to); setText(''); setReply(null); }
     } catch (err) { setFail(`Não enviou: ${err.message}`); }
     setBusy(false);
     field.current?.focus();
   };
-  const submitAudio = async (blob, seconds) => { atEnd.current = true; await sendAudio(blob, seconds, peer.id); setFail(''); setRecording(false); };
+  const submitAudio = async (blob, seconds) => { atEnd.current = true; await sendAudio(blob, seconds, peer.id, answered?.id); setReply(null); setFail(''); setRecording(false); };
   const loadOlder = async () => {
     const before = box.current.scrollHeight;
     try { await older(); requestAnimationFrame(() => { if (box.current) box.current.scrollTop += box.current.scrollHeight - before; }); } catch (err) { setFail(err.message); }
@@ -107,7 +127,10 @@ function Conversa({ peer, tabs }) {
     setBusy(false);
   };
   // No computador, Enter envia; no celular ele pula linha e o botão envia
-  const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) submit(e); };
+  const onKey = (e) => {
+    if (e.key === 'Escape' && reply) { e.preventDefault(); setReply(null); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) submit(e);
+  };
 
   const Bubble = picked ? 'label' : 'div';
   let day;
@@ -127,11 +150,14 @@ function Conversa({ peer, tabs }) {
           const head = d !== day && <p className="chat-day">{dayLabel(d)}</p>;
           day = d;
           const mine = m.sender_id === user.id;
+          const quoted = m.reply_to && (messages.find((x) => x.id === m.reply_to) || quotes[m.reply_to]);
           return (
             <div key={m.id} className="chat-line">
               {head}
+              <ReplyRow id={m.id} mine={mine} lit={lit === m.id} label={m.body.slice(0, 60)} onReply={peer && !picked ? () => answer(m.id) : undefined}>
               <Bubble className={`bubble${mine ? ' mine' : ''}`}>
                 {picked && <input type="checkbox" aria-label={`Marcar: ${m.body.slice(0, 60)}`} checked={picked.includes(m.id)} onChange={() => pick(m.id)} />}
+                {m.reply_to && <Quote name={quoted ? nameOf(quoted).replace('você', 'Você') : ''} text={quoted?.body || 'Mensagem anterior'} onOpen={picked ? undefined : () => show(m.reply_to)} />}
                 {m.audio_path && !picked ? <AudioPlayer load={() => audioUrl(m.audio_path, (p) => api.getMedia('chat-audio', p))} seconds={m.audio_seconds} label={`áudio de ${mine ? 'você' : peer.name}`} />
                 : m.lat != null && !picked ? <LocationCard onOpen={() => setLocal({ view: m })} />
                 : m.file_path && !picked ? <FileMessage message={m} onOpen={() => (isImage(m.file_path) ? setPhoto({ path: m.file_path, name: m.file_name }) : openFile('chat-files', m.file_path, m.file_name).catch((e) => setFail(e.message)))} />
@@ -140,6 +166,7 @@ function Conversa({ peer, tabs }) {
                 : <p>{picked ? m.body : linked(m.body)}</p>}
                 <small>{new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{mine && m.read_at && <> · lida <CheckCheck aria-hidden size={14} /></>}</small>
               </Bubble>
+              </ReplyRow>
             </div>
           );
         })}
@@ -148,6 +175,7 @@ function Conversa({ peer, tabs }) {
       {!picked && waiting.length > 0 && <details className="chat-later"><summary><Clock aria-hidden size={18} /> {waiting.length === 1 ? `1 agendada: ${whenText(waiting[0]).toLowerCase()}` : `${waiting.length} agendadas`}</summary>
         <ScheduledList rows={waiting} reload={later.reload} onOpen={(row) => setPlan({ row })} onError={setFail} /></details>}
       {confirmModal}
+      {!picked && answered && <ReplyBar name={nameOf(answered)} text={answered.body} onCancel={() => { setReply(null); field.current?.focus(); }} />}
       {picked ? (
         <div className="chat-pick">
           <p role="status">{chosen.length ? `${chosen.length} ${chosen.length === 1 ? 'marcada' : 'marcadas'}` : 'Marque o que quer apagar'}</p>
@@ -160,7 +188,7 @@ function Conversa({ peer, tabs }) {
         <textarea ref={field} rows="1" aria-label="Mensagem" placeholder={files.items.length ? 'Legenda' : 'Mensagem'} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
         {peer && <div className={menu ? 'chat-tools open' : 'chat-tools'} onClick={() => setMenu(false)}>
         <AttachButtons files={files} />
-        {!user.guest_of && !files.items.length && <button type="button" className="btn ghost" aria-label="Agendar mensagem" title="Agendar mensagem" onClick={() => setPlan({})}><Clock aria-hidden size={20} /><span>Agendar mensagem</span></button>}
+        {!user.guest_of && !files.items.length && !answered && <button type="button" className="btn ghost" aria-label="Agendar mensagem" title="Agendar mensagem" onClick={() => setPlan({})}><Clock aria-hidden size={20} /><span>Agendar mensagem</span></button>}
         {!text.trim() && !files.items.length && <button type="button" className="btn ghost" aria-label="Enviar localização ou rota" title="Enviar localização ou rota" onClick={() => { setFail(''); setLocal({ share: true }); }}><MapPin aria-hidden size={20} /><span>{user.guest_of ? 'Enviar localização' : 'Localização ou rota'}</span></button>}
         </div>}
         {/* Some quando há texto, para dar espaço; Enviar não muda de lugar */}
@@ -169,7 +197,7 @@ function Conversa({ peer, tabs }) {
       </form>}
     </div>
     {photo && <PhotoView bucket="chat-files" file={photo} onClose={() => setPhoto(null)} />}
-    {local?.share && <ShareLocation peer={peer} onClose={() => setLocal(null)} onSent={() => { atEnd.current = true; }} onError={setFail} />}
+    {local?.share && <ShareLocation peer={peer} reply={answered?.id} onClose={() => setLocal(null)} onSent={() => { atEnd.current = true; setReply(null); }} onError={setFail} />}
     {local?.view && <LocationView message={local.view} name={local.view.sender_id === user.id ? '' : peer.name} onClose={() => setLocal(null)} onRoute={user.guest_of || local.view.sender_id === user.id ? undefined : (route) => setLocal({ route })} />}
     {local?.route && <Navigation dest={local.route} onClose={() => setLocal(null)} />}
     {plan && <ScheduleForm row={plan.row} peer={peer} text={text} onClose={() => setPlan(null)} onSaved={async () => { if (!plan.row) setText(''); setPlan(null); await later.reload(); }} />}

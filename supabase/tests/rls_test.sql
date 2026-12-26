@@ -466,6 +466,27 @@ set role authenticated; set test.uid = :'a'; delete from messages where recipien
 select ok((select count(*) from messages) + (select count(*) from notifications) = 0, 'quem criou apaga a conversa com o convidado');
 set role anon; select pg_temp.recusa($$delete from messages$$, 'visitante não apaga', 'permission denied'); reset role;
 
+-- Responder a uma mensagem (038)
+reset role; delete from messages; delete from notifications; set role authenticated; set test.uid = :'a';
+insert into messages (body) values ('pergunta'); insert into messages (body, recipient_id) values ('com o teste', :'g');
+select set_config('test.m1', (select id::text from messages where body = 'pergunta'), false), set_config('test.m2', (select id::text from messages where body = 'com o teste'), false);
+insert into messages (body, reply_to) values ('completando', current_setting('test.m1')::uuid);
+select ok((select reply_to = current_setting('test.m1')::uuid from messages where body = 'completando'), 'dá para responder à própria mensagem');
+select pg_temp.recusa($$insert into messages (body, reply_to) values ('x', current_setting('test.m2')::uuid)$$, 'mas não citar outra conversa', 'não existe mais');
+select pg_temp.recusa($$update messages set reply_to = null$$, 'nem trocar a citação depois', 'permission denied');
+set test.uid = :'b'; insert into messages (body, reply_to) values ('resposta', current_setting('test.m1')::uuid);
+select ok((select recipient_id = :'a' and reply_to is not null from messages where body = 'resposta'), 'a outra pessoa responde');
+select pg_temp.recusa($$insert into messages (body, reply_to) values ('x', current_setting('test.m2')::uuid)$$, 'mas não a uma conversa que não vê', 'não existe mais');
+select pg_temp.recusa($$insert into messages (body, reply_to) values ('x', gen_random_uuid())$$, 'e a recusa é igual à de uma que não existe', 'não existe mais');
+set test.uid = :'g'; insert into messages (body, reply_to) values ('convidado responde', current_setting('test.m2')::uuid);
+select ok((select count(*) from messages where reply_to is not null) = 1, 'convidado responde na conversa dele');
+select pg_temp.recusa($$insert into messages (body, reply_to) values ('x', current_setting('test.m1')::uuid)$$, 'mas não cita a do casal', 'não existe mais');
+set test.uid = :'x'; select pg_temp.recusa($$insert into messages (body, reply_to) values ('x', current_setting('test.m1')::uuid)$$, 'nem quem é de fora');
+set test.uid = :'a'; set test.client = 'conv'; select pg_temp.recusa($$insert into messages (body, reply_to) values ('x', current_setting('test.m1')::uuid)$$, 'nem assistente'); reset test.client;
+delete from messages where body = 'pergunta';
+select ok((select count(*) from messages where body in ('completando', 'resposta') and reply_to is null) = 2, 'apagar a original mantém as respostas, sem a citação');
+reset role; delete from messages; delete from notifications;
+
 -- Quadro (017)
 reset role; set role authenticated; set test.uid = :'a';
 insert into tasks (title, visibility) values ('kb privada', 'private'), ('kb vista', 'shared'), ('kb nossa', 'couple');

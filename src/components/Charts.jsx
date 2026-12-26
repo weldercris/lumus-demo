@@ -3,7 +3,7 @@ import { DEBT_KINDS, real, slices } from '../lib/finance.js';
 
 const INCOME = '#257de0', DEBTS = '#f47230';
 // A cor é do tipo, não da posição: um tipo que some não muda a cor dos outros
-const KIND = Object.fromEntries([...DEBT_KINDS, 'Sem tipo'].map((k, i) => [k, ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#6a4ce2'][i]]));
+const KIND = Object.fromEntries([...DEBT_KINDS, 'Sem tipo'].map((k, i) => [k, ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', 'var(--kind-6)'][i]]));
 const SERIES = [['income', 'Receitas', INCOME], ['debts', 'Dívidas', DEBTS]];
 const percent = (p) => p.toLocaleString('pt-BR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -58,7 +58,7 @@ export function Lines({ title, note, points }) {
             {p && <line x1={x(at)} x2={x(at)} y1={T} y2={H - B} stroke="var(--muted)" />}
             {SERIES.map(([k, , color]) => <g key={k}>
               <polyline points={points.map((o, i) => `${x(i)},${y(o[k])}`).join(' ')} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-              {points.map((o, i) => ((points.length <= 13 || i === at) && <circle key={i} cx={x(i)} cy={y(o[k])} r={i === at ? 6 : 4} fill={color} stroke="#fff" strokeWidth="2" />))}
+              {points.map((o, i) => ((points.length <= 13 || i === at) && <circle key={i} cx={x(i)} cy={y(o[k])} r={i === at ? 6 : 4} fill={color} stroke="var(--card)" strokeWidth="2" />))}
             </g>)}
           </>}
         </svg>

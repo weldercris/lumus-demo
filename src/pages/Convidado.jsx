@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Appearance from '../components/Appearance.jsx';
 import Access from '../components/Access.jsx';
 import { disablePush, enablePush } from '../lib/push.js';
 import { useSession } from '../session.js';
@@ -14,6 +15,7 @@ export default function Convidado() {
       {msg && <p role="status" className="notice saved">{msg}</p>}
       <p>Você está na conta <strong>{user.name}</strong>, que só conversa com {partner?.name}.</p>
       <button className="btn ghost" onClick={() => run(enablePush, 'Este aparelho vai receber avisos.')}>Ativar avisos neste aparelho</button>
+      <section><h2>Aparência</h2><Appearance /></section>
       <Access pin={pin} run={run} reload={reload} />
       <button className="link danger" onClick={async () => { await disablePush().catch(() => {}); await signOut(); }}>Sair</button>
     </>

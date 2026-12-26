@@ -6,19 +6,19 @@
 .ai-title .link.edit { align-self: center; }
 .ai-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ai-task { background: var(--bg); border-radius: 14px; overflow-wrap: anywhere; }
-.ai-task.waiting { box-shadow: inset 0 0 0 2px var(--ink); }
+.ai-task.waiting { box-shadow: inset 0 0 0 2px var(--text); }
 .ai-task-head { width: 100%; display: flex; align-items: center; gap: 6px 10px; min-height: 60px; padding: 10px 14px; border: 0; border-radius: 14px; background: transparent; text-align: left; }
 .ai-task-head > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ai-task-head strong { font-weight: 600; }
 .ai-task-head svg { flex: none; }
 .ai-task-head[aria-expanded=true] svg { transform: rotate(180deg); }
-.ai-status { flex: none; padding: 3px 10px; border-radius: 10px; background: #fff; font-style: normal; font-size: .85rem; font-weight: 700; }
-.ai-status.aprovar, .ai-status.duvida { background: var(--lime); }
+.ai-status { flex: none; padding: 3px 10px; border-radius: 10px; background: var(--card); font-style: normal; font-size: .85rem; font-weight: 700; }
+.ai-status.aprovar, .ai-status.duvida { background: var(--lime); color: #1B1840; }
 .ai-status.fazendo { background: var(--ink); color: #fff; }
-.ai-status.entregue { background: #D5EBE0; color: #0F4A35; }
+.ai-status.entregue { background: var(--ok-bg); color: var(--ok); }
 .ai-task-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 12px; }
 .ai-text { white-space: pre-wrap; }
-.ai-note { background: #fff; border-radius: 12px; padding: 10px 12px; }
+.ai-note { background: var(--card); border-radius: 12px; padding: 10px 12px; }
 .ai-answer { display: flex; flex-direction: column; gap: 8px; }
 .ai-answer .btn { align-self: flex-end; }
 .ai-person { gap: 6px; }

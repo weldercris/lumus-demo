@@ -8,6 +8,10 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-192.png">
+  <script>
+    // Antes de desenhar, para o tema escuro não piscar em branco. A conta é a mesma de src/lib/theme.js
+    try { var t = localStorage.getItem('lumus-tema'); if (t === 'escuro' || (t === 'aparelho' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'escuro'; } catch (e) {}
+  </script>
   <title>Lumus</title>
 </head>
 <body>

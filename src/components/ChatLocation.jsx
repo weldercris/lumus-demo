@@ -12,13 +12,14 @@ const hour = (s) => new Date(s).toLocaleTimeString('pt-BR', { hour: '2-digit', m
 const spot = (p) => ({ lat: p.lat, lng: p.lng, radius: Math.max(20, p.accuracy) });
 
 // Janela aberta pelo alfinete da conversa: a localização de agora ou uma rota ao vivo
-export function ShareLocation({ peer, onClose, onSent, onError }) {
+export function ShareLocation({ peer, reply, onClose, onSent, onError }) {
   const { sendPlace } = useChat();
   const guest = Boolean(useSession().user.guest_of); // não começa trajeto: vai direto à localização
   const { mine, trips } = useLocationShare();
   const places = useRows('places', ['name', true]);
   const [step, setStep] = useState(guest ? 'here' : 'menu'); // menu, here ou route
   const [here, setHere] = useState(null);
+  const [replyTo] = useState(reply); // a conversa limpa a dela ao enviar
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
@@ -32,11 +33,11 @@ export function ShareLocation({ peer, onClose, onSent, onError }) {
   useEffect(() => { if (guest) find(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const send = async (body, extra) => {
     setBusy(true); setError('');
-    try { onSent(); await sendPlace(body, extra, peer.id); onClose(); } catch (e) { setError(`Não enviou: ${e.message}`); setBusy(false); }
+    try { onSent(); await sendPlace(body, extra, peer.id, replyTo); onClose(); } catch (e) { setError(`Não enviou: ${e.message}`); setBusy(false); }
   };
   const started = async (id, name) => {
     onClose(); onSent();
-    try { await sendPlace(`Trajeto até ${name}`, { trip_id: id }, peer.id); } catch (e) { onError(`O trajeto começou, mas não apareceu na conversa: ${e.message} Toque no alfinete para enviar de novo.`); }
+    try { await sendPlace(`Trajeto até ${name}`, { trip_id: id }, peer.id, replyTo); } catch (e) { onError(`O trajeto começou, mas não apareceu na conversa: ${e.message} Toque no alfinete para enviar de novo.`); }
   };
   if (step === 'route') return <TripForm chat places={places.rows || []} partner={peer} onClose={onClose} onStarted={started} />;
   return (

@@ -9,7 +9,7 @@ import { today } from './scope.js';
 
 const KEY = 'lumus-demo';
 const WHO = 'lumus-demo-pessoa';
-const VERSION = 4; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
+const VERSION = 5; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const now = () => new Date().toISOString();
 const fail = (message, code) => { throw Object.assign(new Error(message), { code }); };
@@ -23,6 +23,7 @@ function open() {
   // As datas dos exemplos partem de hoje. Quem já mudou algo fica com o que tem
   if (!state?.db || (!state.touched && (state.day !== today() || state.version !== VERSION))) state = { version: VERSION, day: today(), touched: false, db: seed() };
   state.db.messages = t('messages').filter((m) => !m.audio_path && !m.file_path); // o arquivo só vale até recarregar
+  unquote();
   state.db.attachments = t('attachments').filter((a) => a.path.startsWith('exemplo/'));
   leoLeaves();
   store();
@@ -332,6 +333,8 @@ function change(table, r, patch) {
   if (table === 'bills' && r.paid && !was.paid && r.recurrence !== 'none' && !r.next_created) { insert('bills', { title: r.title, amount: r.amount, due_date: plus(r.due_date, r.recurrence), recurrence: r.recurrence, linked_to: r.linked_to, category_id: r.category_id }); r.next_created = true; }
   return r;
 }
+// Resposta a uma mensagem que não existe mais fica sem a citação, como no banco
+function unquote() { const ids = new Set(t('messages').map((m) => m.id)); t('messages').forEach((m) => { if (m.reply_to && !ids.has(m.reply_to)) m.reply_to = null; }); }
 const CHILDREN = { debts: ['debt_items', 'debt_id'], places: ['place_rules', 'place_id'], office_agents: ['office_tasks', 'agent_id'] };
 
 export const demoApi = {
@@ -352,6 +355,7 @@ export const demoApi = {
     state.db[table] = t(table).filter((r) => r !== gone);
     if (CHILDREN[table]) { const [child, key] = CHILDREN[table]; state.db[child] = t(child).filter((r) => r[key] !== id); }
     if (table === 'debt_items' && gone) sumList(gone.debt_id);
+    if (table === 'messages') unquote();
     if (table === 'finance_categories') [...t('bills'), ...t('transactions')].forEach((r) => { if (r.category_id === id) r.category_id = null; });
     save();
     return gone;

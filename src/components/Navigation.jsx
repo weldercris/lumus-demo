@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Marker } from 'maplibre-gl';
-import { ArrowUp, CornerUpLeft, CornerUpRight, Flag, LocateFixed, Navigation as Arrow, RotateCw, Share2, Undo2, X } from 'lucide-react';
+import { ArrowUp, CornerUpLeft, CornerUpRight, Flag, LocateFixed, Maximize, Minimize, Moon, Navigation as Arrow, RotateCw, Share2, Sun, Undo2, X } from 'lucide-react';
 import { VEHICLES, fmtMeters, fmtSpan, gps, locate, meters, useLocationShare } from '../lib/location.js';
 import { ahead, findRoute, follow, instruction } from '../lib/route.js';
 import { EMPTY, circleOf, createMap, lineOf } from '../lib/mapStyle.js';
+import { isMapDark, setMapTheme, useTheme } from '../lib/theme.js';
 import { useSession } from '../session.js';
 
 const LAST = 'lumus-veiculo';
+const FULL = 'lumus-rota-cheia';
 const OFF_ROUTE = 50; // metros fora do caminho para procurar outro
 const RETRY = 15000;
 const DOOR = 40; // só aqui a rota termina, mesmo que o lugar conte a chegada de mais longe
@@ -36,6 +38,9 @@ export default function Navigation({ dest, onClose }) {
   const [shared, setShared] = useState(Boolean(mine)); // depois do fim, não oferece de novo nesta rota
   const [free, setFree] = useState(false);
   const [holders, setHolders] = useState(null);
+  const [full, setFull] = useState(() => localStorage.getItem(FULL) === '1'); // só a rota, sem os botões de baixo
+  const mapDark = useTheme(isMapDark);
+  const body = useRef(null);
   const dialog = useRef(null);
   const box = useRef(null);
   const gl = useRef(null); // { map, puck, shown }
@@ -44,7 +49,21 @@ export default function Navigation({ dest, onClose }) {
   const track = useRef({ along: null, off: 0, asked: 0, turn: 0 });
   const following = useRef(true);
 
-  useEffect(() => { dialog.current.showModal(); }, []);
+  // O navegador não põe um dialog em tela cheia: vai o que está dentro. O iPhone não tem esse recurso, e lá só os painéis encolhem
+  const native = () => body.current.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+  useEffect(() => {
+    dialog.current.showModal();
+    if (localStorage.getItem(FULL) === '1') native();
+    // Saiu pelo Esc ou pelo gesto do aparelho
+    const left = () => { if (!document.fullscreenElement) setFull(false); };
+    document.addEventListener('fullscreenchange', left);
+    return () => document.removeEventListener('fullscreenchange', left);
+  }, []);
+  const toggleFull = () => {
+    const next = !full;
+    setFull(next); localStorage.setItem(FULL, next ? '1' : '0');
+    if (next) native(); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  };
 
   useEffect(() => {
     let map;
@@ -131,13 +150,18 @@ export default function Navigation({ dest, onClose }) {
     return () => clearInterval(timer);
   }, [error, arrived, vehicle, ask]);
 
+  // O espaço do mapa mudou: a seta volta para o lugar
+  useEffect(() => { const timer = setTimeout(() => { if (following.current && gl.current?.shown) glide(gl.current.shown); }, 350); return () => clearTimeout(timer); }, [full, glide]);
+
   const change = (v) => { setVehicle(v); localStorage.setItem(LAST, v); setRoute(null); setState(null); track.current.along = null; if (pos) ask(pos, v); };
   const share = async () => { setBusy(true); setNote(''); try { await start(dest, vehicle, pos); setShared(true); } catch (e) { setNote(e.message); } setBusy(false); };
   const center = () => { following.current = true; setFree(false); if (gl.current?.shown) glide(gl.current.shown); };
   const name = partner?.name || 'a outra pessoa';
+  const slim = full && !arrived;
   const Turn = state && turnIcon(state.next);
   return (
     <dialog ref={dialog} className="nav" onClose={onClose} aria-label={`Rota até ${dest.name}`}>
+      <div ref={body} className={slim ? 'nav-body full' : 'nav-body'}>
       <div ref={box} className="nav-map" role="application" aria-label={`Mapa da rota até ${dest.name}`} />
       <div className="nav-top">
         {arrived ? <><Flag aria-hidden size={34} /><p role="status"><strong>Você chegou</strong><span>{dest.name}</span></p></>
@@ -145,20 +169,25 @@ export default function Navigation({ dest, onClose }) {
             : <><Arrow aria-hidden size={30} /><p role="status"><strong>{state?.out ? 'Fora do caminho' : pos ? 'Traçando o caminho…' : 'Procurando você…'}</strong><span>{state?.out ? 'Procurando outro caminho' : dest.name}</span></p></>}
       </div>
       {free && !arrived && <button type="button" className="btn nav-center" onClick={center}><LocateFixed aria-hidden size={20} /> Centralizar</button>}
+      <div className="nav-tools">
+        <button type="button" aria-label={mapDark ? 'Mapa claro' : 'Mapa escuro'} title={mapDark ? 'Mapa claro' : 'Mapa escuro'} onClick={() => setMapTheme(mapDark ? 'claro' : 'escuro')}>{mapDark ? <Sun aria-hidden size={24} /> : <Moon aria-hidden size={24} />}</button>
+        {!arrived && <button type="button" aria-label={full ? 'Sair da tela cheia' : 'Tela cheia'} title={full ? 'Sair da tela cheia' : 'Tela cheia'} onClick={toggleFull}>{full ? <Minimize aria-hidden size={24} /> : <Maximize aria-hidden size={24} />}</button>}
+      </div>
       <div className="nav-foot">
         <div className="nav-info">
           <p>{state && !arrived ? <><strong>{fmtSpan(state.seconds * 1000)}</strong><span>{fmtMeters(state.left)} · chega às {new Date(Date.now() + state.seconds * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></>
             : <><strong>{dest.name}</strong><span>{pos && !arrived ? `${fmtMeters(meters(pos, dest))} em linha reta` : ''}</span></>}</p>
-          {!arrived && <select aria-label="Como você vai" value={vehicle} disabled={Boolean(mine) || busy} onChange={(e) => change(e.target.value)}>{VEHICLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+          {!arrived && !slim && <select aria-label="Como você vai" value={vehicle} disabled={Boolean(mine) || busy} onChange={(e) => change(e.target.value)}>{VEHICLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
         </div>
-        {vehicle === 'onibus' && !arrived && <small>Caminho e tempo calculados como se fosse de carro.</small>}
+        {vehicle === 'onibus' && !arrived && !slim && <small>Caminho e tempo calculados como se fosse de carro.</small>}
         {(error || note || (sharing && problem)) && !arrived && <p role="alert" className="error">{error || note || problem}</p>}
         {shared && !mine && !busy && !arrived && <p role="status" className="muted">O compartilhamento terminou.</p>}
         {sharing && !arrived && <p role="status" className="nav-live"><Share2 aria-hidden size={18} /> Compartilhando com {name}</p>}
-        <div className="nav-actions">
+        {!slim && <div className="nav-actions">
           {!mine && !shared && !arrived && <button type="button" className="btn lime" disabled={busy || !pos} onClick={share}><Share2 aria-hidden size={18} /> {busy ? 'Compartilhando…' : `Compartilhar com ${name}`}</button>}
           <button type="button" className="btn ghost" onClick={() => dialog.current.close()}><X aria-hidden size={18} /> {arrived ? 'Fechar' : 'Sair da rota'}</button>
-        </div>
+        </div>}
+      </div>
       </div>
       {holders && createPortal(<span className="pin" style={{ background: '#1B1840' }}><Flag aria-hidden size={22} /></span>, holders.flag)}
       {holders && createPortal(<span className="puck"><Arrow aria-hidden size={34} fill="currentColor" /></span>, holders.me)}

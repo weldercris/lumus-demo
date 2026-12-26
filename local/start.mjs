@@ -177,6 +177,9 @@ if (psql("select to_regclass('public.spaces') is null") === 't') {
 if (psql("select to_regclass('public.alarms') is null") === 't') {
   psql(`${readFileSync('supabase/migrations/037_clock.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
 }
+if (psql("select not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'messages' and column_name = 'reply_to')") === 't') {
+  psql(`${readFileSync('supabase/migrations/038_reply.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
 // PIN de exemplo para quem ainda não tem, conferido como na função login (o segredo local é o LOCAL_JWT_SECRET)
 const pins = { a: ['+5511900000001', '4826'], b: ['+5511900000002', '5937'] };
 for (const [k, [phone, pin]] of Object.entries(pins)) {

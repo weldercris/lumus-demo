@@ -1,5 +1,13 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.25', date: '2026-12-26', title: 'Tema escuro, rota em tela cheia e responder mensagem', items: [
+    'Tema escuro: escolha em Ajustes, em Aparência, ou deixe igual ao aparelho. O mapa pode ter um tema só dele.',
+    'Na rota, o botão de tela cheia deixa só o mapa, a próxima curva e o tempo que falta.',
+    'Também na rota, o botão de lua ou sol troca o mapa entre escuro e claro.',
+    'Em Mensagens, responda a uma mensagem específica: no celular, deslize para a direita ou toque na seta; no computador, passe o mouse e clique na seta.',
+    'A resposta mostra o trecho da mensagem original. Toque nele para ir até ela, mesmo que seja antiga.',
+    'Dá para responder com texto, áudio, foto, documento ou localização, em todas as conversas. Se a original for apagada, o trecho some da resposta.',
+  ] },
   { version: '2.24', date: '2026-12-26', title: 'Tour do Lumus', items: [
     'O Tour mostra tudo o que dá para fazer no Lumus, uma parte por vez, com um botão para abrir cada uma.',
     'O que não está disponível para você aparece com um cadeado e o motivo, como conta convidada, falta de dupla ou licença inativa.',
