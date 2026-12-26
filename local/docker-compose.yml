@@ -1,0 +1,94 @@
+# Ambiente só para testes na própria máquina (npm run local). Nada aqui vai para produção.
+# As portas ficam presas em 127.0.0.1; por isso a senha do banco pode ser fixa.
+name: morada
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: morada_local
+    ports: ["127.0.0.1:54329:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # -h: durante a carga inicial o Postgres só atende por socket
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 1s
+      retries: 60
+
+  auth:
+    image: supabase/gotrue:v2.200.0
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:54331:9999"]
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://localhost:5173/auth/v1
+      GOTRUE_SITE_URL: http://localhost:5173
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:morada_local@db:5432/postgres
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_JWT_SECRET: ${LOCAL_JWT_SECRET}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      GOTRUE_OAUTH_SERVER_ENABLED: "true"
+      GOTRUE_OAUTH_SERVER_AUTHORIZATION_PATH: /oauth/consent
+      GOTRUE_OAUTH_SERVER_ALLOW_DYNAMIC_REGISTRATION: "true"
+      GOTRUE_SMTP_HOST: mail
+      GOTRUE_SMTP_PORT: 1025
+      GOTRUE_SMTP_ADMIN_EMAIL: lumus@lumus.local
+      GOTRUE_SMTP_SENDER_NAME: Lumus
+      GOTRUE_SMTP_MAX_FREQUENCY: 1s
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 1000
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://modelo:8080/email.html
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: "Lumus: seu código de acesso"
+
+  rest:
+    image: postgrest/postgrest:v14.18
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:54332:3000"]
+    environment:
+      PGRST_DB_URI: postgres://authenticator:morada_local@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${LOCAL_JWT_SECRET}
+
+  storage:
+    image: supabase/storage-api:v1.112.8
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["127.0.0.1:54333:5000"]
+    environment:
+      ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+      SERVICE_KEY: ${LOCAL_SERVICE_KEY}
+      AUTH_JWT_SECRET: ${LOCAL_JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:morada_local@db:5432/postgres
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: local
+      TENANT_ID: local
+      REGION: local
+    volumes: [storage:/var/lib/storage]
+
+  # O serviço de login só lê o modelo do e-mail por HTTP; reaproveita o Node da imagem do storage
+  modelo:
+    image: supabase/storage-api:v1.112.8
+    entrypoint: ["node", "-e", "require('http').createServer((q, r) => r.setHeader('Content-Type', 'text/html; charset=utf-8').end(require('fs').readFileSync('/email.html'))).listen(8080)"]
+    init: true
+    volumes: ["./email.html:/email.html:ro"]
+
+  # Caixa de entrada falsa: nenhum e-mail sai da máquina
+  mail:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025"]
+
+volumes:
+  pgdata:
+  storage:

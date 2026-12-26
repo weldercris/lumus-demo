@@ -1,0 +1,34 @@
+project_id = "morada"
+
+[functions.dispatch]
+verify_jwt = false   # protegida pelo cabeçalho x-cron-secret
+
+[functions.telegram]
+verify_jwt = false   # protegida pelo segredo do webhook do Telegram
+
+[functions.login]
+verify_jwt = false   # é a porta de entrada: confere telefone e PIN, com limite de tentativas no banco
+
+[functions.mcp]
+verify_jwt = false   # a própria função confere o token e responde a descoberta do OAuth
+
+[auth]
+enable_signup = false   # só entram os dois usuários criados no painel
+site_url = "https://seu-app.vercel.app"
+additional_redirect_urls = ["https://seu-app.vercel.app", "http://localhost:5173"]
+
+# Login dos assistentes de IA (MCP). A tela fica em src/pages/Autorizar.jsx
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true
+
+# Entrada por e-mail desligada (código, link e senha) em 24/12/2026: só telefone e PIN.
+# A função login continua funcionando, porque cria a sessão pela API de administração
+[auth.email]
+enabled = false
+
+# Segundo fator ligado
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

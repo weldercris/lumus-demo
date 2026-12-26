@@ -1,0 +1,50 @@
+/* Mapa: o que o MapLibre precisa por cima do que já está em styles.css */
+.map-wrap .maplibregl-map, .nav-map.maplibregl-map { font-family: inherit; }
+.map-pin { font: 400 16px/1.4 Gabarito, system-ui, sans-serif; z-index: 1; }
+.map-wrap .map-center { z-index: 3; }
+.map.picking .maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }
+.maplibregl-ctrl-group:not(:empty) { border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px #0003; }
+.maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.maplibregl-ctrl.maplibregl-ctrl-attrib { font-size: 11px; padding: 1px 6px; border-radius: 8px 0 0 0; background: rgb(255 255 255 / .8); }
+
+/* Endereço no formulário do lugar */
+.address { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.address .wide { grid-column: 1 / -1; }
+.address-note { margin: 4px 0; }
+.address-note.muted { font-weight: 500; }
+.address-note:empty { display: none; }
+
+/* Botão que abre a rota */
+.tools button.go { width: 44px; height: 44px; border-radius: 22px; background: var(--lime); color: var(--ink); }
+.tools:has(.go) { gap: 4px; }
+
+/* Rota em tela cheia */
+dialog.nav { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; }
+dialog.nav[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+.nav-map { grid-area: 1 / 1; background: #ECEAF6; }
+.nav-top { grid-area: 1 / 1; align-self: start; z-index: 2; display: flex; align-items: center; gap: 14px; margin: calc(10px + env(safe-area-inset-top)) 10px 0; padding: 14px 18px; border-radius: 20px; background: var(--ink); color: #fff; box-shadow: 0 4px 16px #0005; }
+.nav-top svg { flex: none; color: var(--lime); }
+.nav-top p, .nav-info p { margin: 0; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.nav-top strong { font-size: 1.6rem; line-height: 1.15; }
+.nav-top span { font-size: 1.05rem; line-height: 1.25; }
+.nav-center { grid-area: 1 / 1; align-self: end; justify-self: start; z-index: 2; margin: 0 0 32px 10px; box-shadow: 0 2px 10px #0005; }
+.nav-foot { grid-area: 2 / 1; z-index: 2; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -4px 16px #0002; }
+.nav-foot > p { margin: 0; }
+.nav-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nav-info strong { font-size: 1.5rem; line-height: 1.2; }
+.nav-info p span { color: var(--muted); }
+.nav-info select { width: auto; flex: none; }
+.nav-live { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.nav-live svg { flex: none; }
+.nav-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.nav .btn svg { flex: none; }
+.nav-actions .btn { flex: 1 1 150px; padding: 0 12px; }
+.puck { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 32px; border: 4px solid #fff; background: #2B44B8; color: #fff; box-shadow: 0 2px 10px #0006; }
+.puck svg { transform: rotate(-45deg); } /* o desenho aponta para o nordeste */
+/* Computador e celular deitado: os painéis ficam ao lado */
+@media (min-width: 900px), (min-width: 640px) and (max-height: 500px) {
+  .nav-top { width: min(420px, 42vw); margin-left: 16px; }
+  .nav-foot { grid-area: 1 / 1; align-self: end; width: min(420px, 42vw); margin: 0 0 16px 16px; border-radius: 20px; padding: 16px; box-shadow: 0 4px 16px #0004; }
+  .nav-center { justify-self: end; margin: 0 16px 40px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .maplibregl-map * { transition: none !important; animation: none !important; } }

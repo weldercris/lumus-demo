@@ -1,0 +1,27 @@
+.topbar { display: none; }
+@media (min-width: 900px) {
+  .shell main { margin: 0 auto; padding-top: 24px; }
+  .topbar { display: block; position: sticky; top: 0; z-index: 2; background: var(--ink); color: #fff; }
+  .topbar-main { max-width: 1600px; margin: 0 auto; padding: 10px 32px; display: flex; align-items: center; gap: 12px; }
+  .topbar .brand, .topbar-more, .topbar-account { flex: none; }
+  .topbar nav { display: flex; gap: 2px; }
+  .topbar .topbar-links { position: relative; flex: 1; min-width: 0; height: 44px; flex-wrap: wrap; overflow: hidden; }
+  .topbar a:not(.brand), .topbar-more button { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .topbar .topbar-links a:focus-visible, .topbar-more button:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+  .topbar nav svg { flex: none; }
+  .topbar .topbar-links a span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .topbar-more nav a { flex: none; padding-block: 8px; line-height: 1.2; }
+  .topbar .topbar-more nav span { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .topbar .topbar-account .badge { position: absolute; top: 2px; right: 0; box-shadow: 0 0 0 2px var(--ink); }
+  .topbar .topbar-links a.off { visibility: hidden; }
+  .topbar nav a:hover, .topbar-more button:hover { background: #ffffff1a; }
+  .topbar nav a.active, .topbar-more button.active { background: var(--lime); color: var(--ink); font-weight: 700; }
+  /* Áreas: depois de um traço e com o ícone na cor delas. O que é do app fica só no traço do ícone */
+  .topbar .area-dot { box-shadow: 0 0 0 1.5px #ffffff59; }
+  .topbar a.first-area:not(.brand) { margin-left: 17px; }
+  .topbar a.first-area::before { content: ''; position: absolute; left: -10px; top: 10px; bottom: 10px; width: 1.5px; background: #ffffff4d; }
+  .topbar-more nav a.first-area:not(.brand) { margin: 13px 0 0; }
+  .topbar-more nav a.first-area::before { left: 12px; right: 12px; top: -7px; bottom: auto; width: auto; height: 1.5px; }
+  .topbar-more { position: relative; }
+  .topbar .topbar-more nav { position: absolute; right: 0; top: 52px; flex-direction: column; width: 280px; max-height: 70vh; overflow-y: auto; padding: 8px; border-radius: 16px; background: var(--ink); box-shadow: 0 12px 32px #0006; }
+}

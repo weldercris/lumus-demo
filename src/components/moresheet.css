@@ -1,0 +1,31 @@
+/* Folha do botão Mais, no celular: sobe de baixo e rola por dentro */
+dialog.sheet { display: none; flex-direction: column; position: fixed; inset: auto 0 0; width: 100%; max-width: 640px; max-height: calc(100dvh - 56px - env(safe-area-inset-top)); margin: 0 auto; padding: 0; border-radius: 26px 26px 0 0; background: #fff; overflow: hidden; transform: translateY(100%); transition: transform .26s ease-out, display .26s allow-discrete, overlay .26s allow-discrete; }
+dialog.sheet[open] { display: flex; transform: none; }
+dialog.sheet.dragging { transition: none; }
+dialog.sheet::backdrop { background: rgb(27 24 64 / .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .26s, display .26s allow-discrete, overlay .26s allow-discrete; }
+dialog.sheet[open]::backdrop { opacity: 1; }
+@starting-style {
+  dialog.sheet[open] { transform: translateY(100%); }
+  dialog.sheet[open]::backdrop { opacity: 0; }
+}
+html:has(dialog.sheet[open]) { overflow: hidden; }
+.sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 10px 20px 12px; touch-action: none; }
+.sheet-handle { grid-column: 1 / -1; justify-self: center; width: 44px; height: 5px; border-radius: 3px; background: var(--line); }
+.sheet-head h2 { margin: 0; font-size: 1.4rem; font-weight: 800; }
+.sheet-head button { width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: 12px; background: none; display: grid; place-items: center; }
+.sheet-head p { grid-column: 1 / -1; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 22px; }
+.sheet-body h3 { margin: 0 0 8px 4px; font-size: .85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.sheet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sheet-grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sheet-card { position: relative; min-height: 88px; padding: 12px 4px; border: 1.5px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; text-decoration: none; font-weight: 600; font-size: .9rem; line-height: 1.2; }
+.wide .sheet-card { min-height: 104px; font-size: 1.05rem; }
+.sheet-card .area-dot { width: 40px; height: 40px; border-radius: 12px; }
+.sheet-card svg { flex: none; }
+.sheet-card span { max-width: 100%; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.sheet-card.dashed { border-style: dashed; color: var(--muted); }
+.sheet-card:active { background: var(--bg); }
+.sheet-card.active { border-color: var(--ink); background: var(--bg); box-shadow: inset 0 0 0 1px var(--ink); }
+.sheet-card .badge { position: absolute; top: 8px; right: 8px; }
+.sheet :is(a, button):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { dialog.sheet, dialog.sheet::backdrop { transition: none; } }
