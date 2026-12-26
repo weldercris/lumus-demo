@@ -6,7 +6,9 @@ import { canEdit } from '../lib/scope.js';
 import { useSession } from '../session.js';
 import { AREA_ICONS, findIcons } from './areaIcons.js';
 import IconPicker from './IconPicker.jsx';
+import Attachments, { useRecordFiles } from './Attachments.jsx';
 import { useConfirm } from './Confirm.jsx';
+import TimeField from './TimeField.jsx';
 
 const nextHour = () => String(Math.min(22, new Date().getHours() + 1)).padStart(2, '0');
 const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -21,6 +23,8 @@ function initial(event, day) {
 export default function EventForm({ event, day, onClose, onSaved }) {
   const { user, partner } = useSession();
   const [v, setV] = useState(() => initial(event, day));
+  const files = useRecordFiles('events', event);
+  const made = useRef(null); // já gravado, se um anexo falhou depois
   const [allIcons, setAllIcons] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,7 +56,11 @@ export default function EventForm({ event, day, onClose, onSaved }) {
     if (row.until && row.until < v.d1) return setError('A repetição não pode terminar antes do começo.');
     if (mine) row.visibility = v.visibility;
     if (!event || v.google !== (event.google !== 'nao')) row.google = v.google ? 'pendente' : 'nao';
-    return run(() => (event ? api.update('events', event.id, row) : api.insert('events', row)));
+    return run(async () => {
+      const id = event?.id || made.current?.id;
+      made.current = await (id ? api.update('events', id, row) : api.insert('events', row));
+      await files.commit(made.current.id);
+    });
   };
   const remove = async () => {
     const sent = event.google === 'enviado' || event.google_by;
@@ -67,8 +75,8 @@ export default function EventForm({ event, day, onClose, onSaved }) {
 
   return (
     <>
-      <dialog ref={ref} onClose={onClose} aria-label="Evento" className="three">
-        <form onSubmit={submit}>
+      <dialog ref={ref} onClose={() => (made.current ? onSaved() : onClose())} aria-label="Evento" className="three">
+        <form onSubmit={submit} onPaste={readOnly ? undefined : files.onPaste}>
           <h2>{event ? (readOnly ? 'Ver evento' : 'Editar evento') : 'Novo evento'}</h2>
           <fieldset disabled={readOnly || busy}>
             <div className="col">
@@ -88,10 +96,11 @@ export default function EventForm({ event, day, onClose, onSaved }) {
             </div>
             <div className="col">
             <label className="inline"><input type="checkbox" checked={v.all_day} onChange={(e) => setAllDay(e.target.checked)} /><span>Dia inteiro</span></label>
-            <div className="times"><label><span>Começa</span><input type="date" required value={v.d1} onChange={(e) => setStart({ d1: e.target.value })} /></label>{!v.all_day && <label><span>Às</span><input type="time" required value={v.t1} onChange={(e) => setStart({ t1: e.target.value })} /></label>}</div>
-            <div className="times"><label><span>Termina</span><input type="date" required min={v.d1} value={v.d2} onChange={(e) => set({ d2: e.target.value })} /></label>{!v.all_day && <label><span>Às</span><input type="time" required value={v.t2} onChange={(e) => set({ t2: e.target.value })} /></label>}</div>
+            <div className="times"><label><span>Começa</span><input type="date" required value={v.d1} onChange={(e) => setStart({ d1: e.target.value })} /></label>{!v.all_day && <label><span>Às</span><TimeField required value={v.t1} onChange={(t1) => setStart({ t1 })} /></label>}</div>
+            <div className="times"><label><span>Termina</span><input type="date" required min={v.d1} value={v.d2} onChange={(e) => set({ d2: e.target.value })} /></label>{!v.all_day && <label><span>Às</span><TimeField required value={v.t2} onChange={(t2) => set({ t2 })} /></label>}</div>
             <label><span>Repetir</span><select value={v.recurrence} onChange={(e) => set({ recurrence: e.target.value })}>{REPEATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             {v.recurrence !== 'none' && <label><span>Repetir até (opcional)</span><input type="date" min={v.d1} value={v.until} onChange={(e) => set({ until: e.target.value })} /></label>}
+            {!readOnly && <Attachments files={files} />}
             </div>
             <div className="col">
             <div className="group" role="group" aria-label="Lembretes"><span>Lembretes</span>
@@ -105,10 +114,12 @@ export default function EventForm({ event, day, onClose, onSaved }) {
             <label><span>Anotações</span><textarea rows="3" maxLength={4000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
             </div>
           </fieldset>
+          {/* Fora do fieldset, que desliga os botões: quem só vê também abre os arquivos */}
+          {readOnly && <Attachments files={files} readOnly />}
           {error && <p role="alert" className="error">{error}</p>}
           <div className="actions">
             {event && !readOnly && <button type="button" className="link danger" disabled={busy} onClick={remove}><Trash2 aria-hidden size={18} /> Apagar</button>}
-            <button type="button" className="btn ghost" onClick={onClose}>Fechar</button>{!readOnly && <button className="btn" disabled={busy}>Salvar</button>}
+            <button type="button" className="btn ghost" onClick={() => ref.current.close()}>Fechar</button>{!readOnly && <button className="btn" disabled={busy || files.reading}>Salvar</button>}
           </div>
         </form>
       </dialog>

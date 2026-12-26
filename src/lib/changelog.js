@@ -1,5 +1,15 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.21', date: '2026-12-26', title: 'Fotos, documentos e localização em todas as conversas', items: [
+    'Em Mensagens, mande fotos, PDF, Word, Excel e outros documentos de até 20 MB. No computador, cole com Ctrl+V ou toque no clipe; no celular, toque no +.',
+    'Guarde fotos e documentos em qualquer registro das áreas, na Agenda e em Finanças: cole com Ctrl+V em qualquer campo ou use Foto ou documento. Quem vê o registro vê o anexo, e apagar o registro apaga o anexo.',
+    'Nas listas, um clipe mostra quais registros têm anexo.',
+    'Localização e rota agora funcionam em todas as conversas, também com contas convidadas. A pessoa vê só o trajeto que você mandar para ela.',
+    'No celular, agendar mensagem e enviar localização agora ficam no +, ao lado do campo de escrever, que ganhou espaço.',
+    'Em Hoje, um evento de nome comprido não empurra mais o calendário para fora da tela. O nome agora ocupa até duas linhas.',
+    'No Android, o horário agora é escolhido em duas listas, hora e minutos, no lugar do relógio que passava da tela.',
+    'Se você está em uma rota e tem uma automação de chegada para o mesmo lugar, vale a rota: sai só o aviso de que você chegou, sem a mensagem da automação.',
+  ] },
   { version: '2.20', date: '2026-12-25', title: 'Endereço novo, localização e rota nas mensagens', items: [
     'Em Mensagens, toque no alfinete para mandar a sua localização ou uma rota, sem sair da conversa. Na rota, escolha o destino e o trajeto já começa, com um cartão para acompanhar ao vivo.',
     'O Lumus tem um endereço novo. Quem abre o endereço antigo é levado ao novo.',

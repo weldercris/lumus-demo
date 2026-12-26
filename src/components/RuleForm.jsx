@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { DAYS } from '../lib/schedule.js';
 import { useConfirm } from './Confirm.jsx';
+import TimeField from './TimeField.jsx';
 
 const suggest = (event, place, name) => `${name} ${event === 'arrive' ? 'chegou em' : 'saiu de'} ${place?.name || ''}`;
 
@@ -43,7 +44,7 @@ export default function RuleForm({ rule, places, user, partner, onClose, onSaved
             <div className="group wide" role="group" aria-label="Dias"><span>Dias</span>
               <div className="chips days">{DAYS.map((d, i) => <button key={d} type="button" className="chip" aria-pressed={v.days.includes(i)} onClick={() => set({ days: v.days.includes(i) ? v.days.filter((x) => x !== i) : [...v.days, i].sort() })}>{d}</button>)}</div></div>
             <label className="inline"><input type="checkbox" checked={timed} onChange={(e) => setTimed(e.target.checked)} /><span>Só em um horário</span></label>
-            {timed && <div className="times"><label><span>Das</span><input type="time" value={v.from_time} onChange={(e) => set({ from_time: e.target.value })} /></label><label><span>Até</span><input type="time" value={v.to_time} onChange={(e) => set({ to_time: e.target.value })} /></label></div>}
+            {timed && <div className="times"><label><span>Das</span><TimeField value={v.from_time} onChange={(from_time) => set({ from_time })} /></label><label><span>Até</span><TimeField value={v.to_time} onChange={(to_time) => set({ to_time })} /></label></div>}
           </fieldset>
           {error && <p role="alert" className="error">{error}</p>}
           <div className="actions">

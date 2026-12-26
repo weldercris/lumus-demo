@@ -16,6 +16,7 @@ import Ajustes from './pages/Ajustes.jsx';
 import Autorizar from './pages/Autorizar.jsx';
 import Mensagens from './pages/Mensagens.jsx';
 import Convidado from './pages/Convidado.jsx';
+import { sweepFiles } from './components/Attachments.jsx';
 import PushPrompt from './components/PushPrompt.jsx';
 import { ChatContext, useChatState } from './lib/chat.js';
 import { LocationContext, useLocationState } from './lib/location.js';
@@ -29,8 +30,8 @@ const Localizacao = lazy(() => import('./pages/Localizacao.jsx'));
 // Esta, por causa do leitor de .xlsx
 const Financas = lazy(() => import('./pages/Financas.jsx'));
 
-function LocationProvider({ userId, children }) {
-  return <LocationContext.Provider value={useLocationState(userId)}>{children}</LocationContext.Provider>;
+function LocationProvider({ userId, guest, children }) {
+  return <LocationContext.Provider value={useLocationState(userId, guest)}>{children}</LocationContext.Provider>;
 }
 function ChatProvider({ userId, children }) {
   return <ChatContext.Provider value={useChatState(userId)}>{children}</ChatContext.Provider>;
@@ -85,6 +86,10 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, [load]);
 
+  // Uma vez por abertura: apaga os arquivos de registros que não existem mais
+  const member = state.status === 'ok' && !state.people.find((p) => p.id === state.userId)?.guest_of && state.userId;
+  useEffect(() => { if (member) sweepFiles().catch(() => {}); }, [member]);
+
   if (!configured) return <p className="center">Falta configurar o arquivo .env (veja o README).</p>;
   if (state.status === 'loading') return <p className="center">Carregando…</p>;
   if (state.status === 'login' || state.status === 'mfa') return <Login mfa={state.status === 'mfa'} onDone={load} />;
@@ -107,6 +112,7 @@ export default function App() {
     return (
       <Session.Provider value={{ ...session, partner: host, people: state.people, guests: [] }}>
         <ChatProvider key={user.id} userId={user.id}>
+          <LocationProvider userId={user.id} guest>
           <Layout>
             <Routes>
               <Route path="/mensagens" element={<Mensagens />} />
@@ -114,6 +120,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/mensagens" replace />} />
             </Routes>
           </Layout>
+          </LocationProvider>
         </ChatProvider>
         <PushPrompt />
       </Session.Provider>

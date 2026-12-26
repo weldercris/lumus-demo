@@ -9,7 +9,7 @@ import { today } from './scope.js';
 
 const KEY = 'lumus-demo';
 const WHO = 'lumus-demo-pessoa';
-const VERSION = 2; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
+const VERSION = 3; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const now = () => new Date().toISOString();
 const fail = (message, code) => { throw Object.assign(new Error(message), { code }); };
@@ -22,7 +22,8 @@ function open() {
   try { state = JSON.parse(read(KEY)); } catch { state = null; }
   // As datas dos exemplos partem de hoje. Quem já mudou algo fica com o que tem
   if (!state?.db || (!state.touched && (state.day !== today() || state.version !== VERSION))) state = { version: VERSION, day: today(), touched: false, db: seed() };
-  state.db.messages = t('messages').filter((m) => !m.audio_path); // o arquivo só vale até recarregar
+  state.db.messages = t('messages').filter((m) => !m.audio_path && !m.file_path); // o arquivo só vale até recarregar
+  state.db.attachments = t('attachments').filter((a) => a.path.startsWith('exemplo/'));
   leoLeaves();
   store();
 }
@@ -105,6 +106,7 @@ const rpc = {
   },
 
   // ---- Áreas e agenda ----
+  orphan_files: () => [],
   delete_event: ({ p_id }) => { state.db.events = t('events').filter((e) => e.id !== p_id); return null; },
   export_area: ({ p_area }) => {
     const { topics, tables } = areaRows(p_area);
@@ -189,9 +191,7 @@ function advance() {
     const pace = trip.pace || PACE[trip.vehicle];
     close(trip, 'arrived', new Date(new Date(trip.started_at).getTime() + (goal / pace) * 1000).toISOString());
     notify(other(trip.owner_id), `${nameOf(trip.owner_id)} chegou`, `Chegou em ${trip.dest_name}.`, `/localizacao?trajeto=${trip.id}`);
-    // Automações de quem chegou neste lugar
-    const spot = t('places').find((p) => p.lat === trip.dest_lat && p.lng === trip.dest_lng);
-    t('place_rules').filter((r) => r.active && r.event === 'arrive' && r.place_id === spot?.id && r.owner_id === trip.owner_id && r.days.includes(new Date().getDay())).forEach((r) => t('messages').unshift({ id: crypto.randomUUID(), sender_id: trip.owner_id, recipient_id: other(trip.owner_id), body: r.message, created_at: now(), read_at: null }));
+    // Como no banco (035): chegando de rota, a automação do lugar não manda mensagem
   }
   if (moved) store();
 }
@@ -307,13 +307,16 @@ export const demoApi = {
     return out;
   },
   trail: async (id) => { const trip = t('trips').find((x) => x.id === id); if (!trip?.path) return []; const p = along(trip.path, walked(trip)); return [...p.done, p.at].map(([lng, lat]) => ({ lng, lat })); },
-  upload: async (_user, file) => { const path = `${crypto.randomUUID()}-${file.name}`; files.set(path, file); return path; },
   download: async (path) => files.get(path) || new Blob(['Arquivo de exemplo'], { type: 'text/plain;charset=utf-8' }),
   removeFiles: async (paths) => { paths.forEach((p) => files.delete(p)); },
-  putAudio: async (path, blob) => { files.set(path, blob); },
-  getAudio: async (path) => files.get(path) || fail('Este áudio não está mais aqui.'),
-  removeAudio: async (paths) => { paths.forEach((p) => files.delete(p)); },
-  clearAudio: async () => {},
+  putMedia: async (_bucket, path, blob) => { files.set(path, blob); },
+  getMedia: async (_bucket, path) => files.get(path) || fail('Este arquivo não está mais aqui.'),
+  removeMedia: async (_bucket, paths) => { paths.forEach((p) => files.delete(p)); },
+  mediaUrl: async (_bucket, path) => URL.createObjectURL(await demoApi.download(path)),
+  clearMedia: async () => {},
+  newPath: async (ext) => `${demoUser()}/${crypto.randomUUID()}.${ext}`,
+  // Como no banco: quem vê o registro vê o anexo
+  attachments: async (table, id) => { const seen = new Set((await demoApi.list(table)).map((r) => r.id)); return t('attachments').filter((a) => a.table_name === table && (!id || a.record_id === id) && seen.has(a.record_id)).map(copy).reverse(); },
   fileUrl: async (path) => URL.createObjectURL(await demoApi.download(path)),
 };
 

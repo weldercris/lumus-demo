@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { ENTITIES } from '../lib/entities.js';
 import { canEdit, fmtDate, money } from '../lib/scope.js';
 import { useSession } from '../session.js';
+import { FileCount, useFileCounts } from './Attachments.jsx';
 import { useConfirm } from './Confirm.jsx';
 import ItemForm, { removeQuestion } from './ItemForm.jsx';
 
@@ -57,6 +58,7 @@ export default function EntityList({ table, entity = ENTITIES[table], visibility
   const { rows, error, reload } = useRows(table, entity.order);
   const categories = useCategories(entity);
   const [editing, setEditing] = useState(undefined); // undefined = fechado, null = novo
+  const [counts, recount] = useFileCounts(table);
   const [quick, setQuick] = useState('');
   const [fail, setFail] = useState('');
   const [confirm, confirmModal] = useConfirm();
@@ -99,6 +101,7 @@ export default function EntityList({ table, entity = ENTITIES[table], visibility
                 <small>{details(r, entity, people, categories)}</small>
               </button>
               {table === 'transactions' && <span className="tag">{r.kind === 'income' ? '+' : '−'} {money(r.amount)}</span>}
+              <FileCount n={counts[r.id]} />
               {r.doing && !checked && <span className="tag">fazendo</span>}
               {ownerTag(r, entity, user, people) && <span className="tag">{ownerTag(r, entity, user, people)}</span>}
               {canEdit(r, user.id) && (
@@ -117,6 +120,7 @@ export default function EntityList({ table, entity = ENTITIES[table], visibility
           onSaved={() => {
             setEditing(undefined);
             reload();
+            recount();
             onChanged?.();
           }} />
       )}

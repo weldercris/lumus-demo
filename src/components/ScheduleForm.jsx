@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { DAYS, EVERY_DAY, dayOf, hourOf, nextAt, shortcuts, toIso, whenText } from '../lib/schedule.js';
 import { today } from '../lib/scope.js';
 import { useConfirm } from './Confirm.jsx';
+import TimeField from './TimeField.jsx';
 
 // Agendar ou mudar uma mensagem. text é o que já estava escrito no chat; repeat abre na repetição
 export default function ScheduleForm({ row, peer, text = '', repeat = false, onClose, onSaved }) {
@@ -48,7 +49,7 @@ export default function ScheduleForm({ row, peer, text = '', repeat = false, onC
             {v.repeat ? <div className="group" role="group" aria-label="Dias"><span>Dias</span>
               <div className="chips days">{DAYS.map((d, i) => <button key={d} type="button" className="chip" aria-pressed={v.days.includes(i)} onClick={() => set({ days: v.days.includes(i) ? v.days.filter((x) => x !== i) : [...v.days, i].sort() })}>{d}</button>)}</div></div>
               : <label><span>Dia</span><input type="date" min={today()} value={v.day} onChange={(e) => set({ day: e.target.value })} /></label>}
-            <label><span>Horário</span><input type="time" value={v.time} onChange={(e) => set({ time: e.target.value })} /></label>
+            <label><span>Horário</span><TimeField value={v.time} onChange={(time) => set({ time })} /></label>
             {!v.repeat && <div className="chips wide">{shortcuts().map(([label, day, time]) => <button key={label} type="button" className="chip" aria-pressed={v.day === day && v.time === time} onClick={() => set({ day, time })}>{label}</button>)}</div>}
             {next && <p className="muted wide" role="status">Próximo envio: {next.toLowerCase()}.</p>}
           </fieldset>

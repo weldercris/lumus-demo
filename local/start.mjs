@@ -162,6 +162,15 @@ if (psql("select not exists (select 1 from information_schema.columns where tabl
 if (psql("select not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'messages' and column_name = 'trip_id')") === 't') {
   psql(`${readFileSync('supabase/migrations/032_chat_location.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
 }
+if (psql("select to_regclass('public.attachments') is null") === 't') {
+  psql(`${readFileSync('supabase/migrations/033_files.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
+if (psql("select exists (select 1 from pg_policies where schemaname = 'public' and policyname = 'local_do_casal')") === 't') {
+  psql(`${readFileSync('supabase/migrations/034_chat_everyone.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
+if (psql("select prosrc not like '%going%' from pg_proc where oid = 'public.send_position(double precision, double precision, real, uuid)'::regprocedure") === 't') {
+  psql(`${readFileSync('supabase/migrations/035_route_priority.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
 // PIN de exemplo para quem ainda não tem, conferido como na função login (o segredo local é o LOCAL_JWT_SECRET)
 const pins = { a: ['+5511900000001', '4826'], b: ['+5511900000002', '5937'] };
 for (const [k, [phone, pin]] of Object.entries(pins)) {

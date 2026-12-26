@@ -2,16 +2,16 @@
 .days { min-width: 0; }
 .days-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; scroll-padding: 0 16px; }
 .days-row::-webkit-scrollbar { display: none; }
-.day-card { flex: 0 0 calc(100% - 28px); scroll-snap-align: start; min-height: 188px; display: flex; gap: 12px; padding: 18px; border-radius: 24px; color: #fff; background: radial-gradient(circle at 100% 100%, #4A43A0, transparent 65%), var(--ink); }
+.day-card { flex: 0 0 calc(100% - 28px); min-width: 0; scroll-snap-align: start; min-height: 188px; display: flex; gap: 12px; padding: 18px; border-radius: 24px; color: #fff; background: radial-gradient(circle at 100% 100%, #4A43A0, transparent 65%), var(--ink); }
 .day-card:only-child { flex-basis: 100%; }
 .day-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .day-card h2 { margin: 0; font-size: 1.3rem; }
 .day-card h2::first-letter { text-transform: uppercase; }
 .day-card a { text-decoration: none; }
-.day-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.day-card ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .day-card li a { display: flex; flex-direction: column; min-height: 36px; padding-left: 10px; border-left: 4px solid color-mix(in srgb, var(--area) 45%, #fff); border-radius: 3px; line-height: 1.25; }
 .day-card li :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.day-card li strong { font-weight: 600; }
+.day-card li strong { font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .day-card li span, .day-card p { font-size: .85rem; color: #D9D6EE; }
 .day-sheet { flex: none; align-self: flex-end; width: 76px; border-radius: 16px; overflow: hidden; background: #fff; color: var(--ink); text-align: center; transform: rotate(5deg); box-shadow: 0 8px 20px #0005; }
 .day-sheet i { display: block; padding: 4px; background: var(--lime); font-style: normal; font-size: .8rem; font-weight: 700; text-transform: uppercase; }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { VEHICLES, useLocationShare } from '../lib/location.js';
 import { addressText } from '../lib/route.js';
+import { useSession } from '../session.js';
 import { NO_ADDRESS, PointPicker } from './PlaceForm.jsx';
 
 const LAST = 'lumus-veiculo';
@@ -9,6 +10,7 @@ const LAST = 'lumus-veiculo';
 export default function TripForm({ places, partner, chat = false, onClose, onStarted }) {
   const title = chat ? `Enviar rota para ${partner?.name || 'a outra pessoa'}` : 'Compartilhar trajeto';
   const { start } = useLocationShare();
+  const { partner: couple } = useSession();
   const [dest, setDest] = useState(places[0]?.id || 'mapa');
   const [name, setName] = useState('');
   const [point, setPoint] = useState(null);
@@ -41,7 +43,7 @@ export default function TripForm({ places, partner, chat = false, onClose, onSta
           <div className="group wide" role="group" aria-label="Como você vai"><span>Como você vai</span>
             <div className="chips">{VEHICLES.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={vehicle === k} onClick={() => setVehicle(k)}>{l}</button>)}</div></div>
         </fieldset>
-        <p className="muted">{partner?.name || 'A outra pessoa'} recebe um aviso e acompanha no mapa. Deixe o Lumus aberto na tela: com outro app na frente ou a tela apagada, o envio pausa e continua quando você voltar.</p>
+        <p className="muted">{partner?.name || 'A outra pessoa'} recebe um aviso e acompanha no mapa.{partner?.guest_of && couple ? ` ${couple.name} também recebe.` : ''} Deixe o Lumus aberto na tela: com outro app na frente ou a tela apagada, o envio pausa e continua quando você voltar.</p>
         {error && <p role="alert" className="error">{error}</p>}
         <div className="actions"><button type="button" className="btn ghost" onClick={onClose}>Cancelar</button><button className="btn" disabled={busy || searching}>{busy ? 'Localizando…' : chat ? 'Iniciar e enviar' : 'Compartilhar'}</button></div>
       </form>

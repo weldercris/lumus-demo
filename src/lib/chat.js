@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, isDemo, supabase } from './api.js';
 import { audioText, extOf, forgetAudio, keepAudio } from './audio.js';
+import { fileText } from './files.js';
 
 export const ChatContext = createContext(null);
 export const useChat = () => useContext(ChatContext);
@@ -19,9 +20,11 @@ async function fetchPage(before) {
 }
 // Sem PostgREST no modo demonstração, apaga uma a uma
 async function removeRows(rows) {
-  // O arquivo primeiro: se algo falhar, a mensagem continua ali para tentar de novo e nenhum áudio fica esquecido
-  const paths = rows.map((m) => m.audio_path).filter(Boolean);
-  if (paths.length) { await api.removeAudio(paths); forgetAudio(paths); }
+  // O arquivo primeiro: se algo falhar, a mensagem continua ali para tentar de novo e nenhum arquivo fica esquecido
+  for (const [bucket, key] of [['chat-audio', 'audio_path'], ['chat-files', 'file_path']]) {
+    const paths = rows.map((m) => m[key]).filter(Boolean);
+    if (paths.length) { await api.removeMedia(bucket, paths); forgetAudio(paths); }
+  }
   const ids = rows.map((m) => m.id);
   if (isDemo) { for (const id of ids) await api.remove('messages', id); return; }
   for (let i = 0; i < ids.length; i += 100) {
@@ -70,17 +73,19 @@ export function useChatState(userId) {
   }, [refresh]);
 
   const send = async (body, to) => { const row = await api.insert('messages', { body, recipient_id: to, ...(isDemo && { sender_id: userId }) }); setMessages((old) => merge(old, [row])); };
-  const sendAudio = async (blob, seconds, to) => {
-    const audio_path = `${userId}/${to}/${crypto.randomUUID()}.${extOf(blob.type)}`;
-    await api.putAudio(audio_path, blob);
+  const sendMedia = async (bucket, blob, ext, to, fields) => {
+    const path = `${userId}/${to}/${crypto.randomUUID()}.${ext}`;
+    await api.putMedia(bucket, path, blob);
     let row;
-    try { row = await api.insert('messages', { body: audioText(seconds), recipient_id: to, audio_path, audio_seconds: seconds, ...(isDemo && { sender_id: userId }) }); } catch (e) {
-      if (e.code) await api.removeAudio([audio_path]).catch(() => {}); // recusada pelo banco. Sem resposta, a mensagem pode ter entrado: não apaga
+    try { row = await api.insert('messages', { recipient_id: to, ...fields(path), ...(isDemo && { sender_id: userId }) }); } catch (e) {
+      if (e.code) await api.removeMedia(bucket, [path]).catch(() => {}); // recusada pelo banco. Sem resposta, a mensagem pode ter entrado: não apaga
       throw e;
     }
-    keepAudio(audio_path, blob);
+    keepAudio(path, blob);
     setMessages((old) => merge(old, [row]));
   };
+  const sendAudio = (blob, seconds, to) => sendMedia('chat-audio', blob, extOf(blob.type), to, (audio_path) => ({ body: audioText(seconds), audio_path, audio_seconds: seconds }));
+  const sendFile = (file, caption, to) => sendMedia('chat-files', file.blob, file.ext, to, (file_path) => ({ body: caption || fileText(file_path, file.name), file_path, file_name: file.name, file_size: file.size }));
   // extra: { lat, lng, accuracy } ou { trip_id }
   const sendPlace = async (body, extra, to) => { const row = await api.insert('messages', { body, recipient_id: to, ...extra, ...(isDemo && { sender_id: userId }) }); setMessages((old) => merge(old, [row])); };
   const older = async () => { const rows = await fetchPage(messages[0].created_at); setMore(rows.length === PAGE); setMessages((old) => merge(old, rows)); };
@@ -89,7 +94,7 @@ export function useChatState(userId) {
   const clear = async (peer) => {
     const mine = (m) => m.sender_id === peer || m.recipient_id === peer;
     if (isDemo) return remove(messages.filter(mine));
-    await api.clearAudio(`${userId}/${peer}`); await api.clearAudio(`${peer}/${userId}`);
+    for (const bucket of ['chat-audio', 'chat-files']) for (const folder of [`${userId}/${peer}`, `${peer}/${userId}`]) await api.clearMedia(bucket, folder);
     const { error } = await supabase.from('messages').delete().or(`sender_id.eq.${peer},recipient_id.eq.${peer}`);
     if (error) throw error;
     setMessages((old) => old?.filter((m) => !mine(m)));
@@ -108,5 +113,5 @@ export function useChatState(userId) {
 
   const unreadFrom = (id) => (messages || []).filter((m) => m.sender_id === id && !m.read_at).length;
   const unread = (messages || []).filter((m) => m.sender_id !== userId && !m.read_at).length;
-  return { messages, more, error, unread, unreadFrom, send, sendAudio, sendPlace, older, markRead, remove, clear, count };
+  return { messages, more, error, unread, unreadFrom, send, sendAudio, sendFile, sendPlace, older, markRead, remove, clear, count };
 }

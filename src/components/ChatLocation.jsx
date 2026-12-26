@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Navigation as Arrow, Route as RouteIcon } from 'lucide-react';
 import { useChat } from '../lib/chat.js';
 import { LOST_AFTER, fmtMeters, fmtSpan, locate, meters, useLocationShare } from '../lib/location.js';
+import { useSession } from '../session.js';
 import { useRows } from './EntityList.jsx';
 import Map from './Map.jsx';
 import TripForm from './TripForm.jsx';
@@ -13,9 +14,10 @@ const spot = (p) => ({ lat: p.lat, lng: p.lng, radius: Math.max(20, p.accuracy) 
 // Janela aberta pelo alfinete da conversa: a localização de agora ou uma rota ao vivo
 export function ShareLocation({ peer, onClose, onSent, onError }) {
   const { sendPlace } = useChat();
+  const guest = Boolean(useSession().user.guest_of); // não começa trajeto: vai direto à localização
   const { mine, trips } = useLocationShare();
   const places = useRows('places', ['name', true]);
-  const [step, setStep] = useState('menu'); // menu, here ou route
+  const [step, setStep] = useState(guest ? 'here' : 'menu'); // menu, here ou route
   const [here, setHere] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,6 +29,7 @@ export function ShareLocation({ peer, onClose, onSent, onError }) {
     setStep('here'); setHere(null); setError('');
     try { const { coords: c } = await locate(); if (open.current) setHere({ lat: c.latitude, lng: c.longitude, accuracy: c.accuracy }); } catch (e) { if (open.current) setError(e.message); }
   };
+  useEffect(() => { if (guest) find(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const send = async (body, extra) => {
     setBusy(true); setError('');
     try { onSent(); await sendPlace(body, extra, peer.id); onClose(); } catch (e) { setError(`Não enviou: ${e.message}`); setBusy(false); }
@@ -88,6 +91,8 @@ function status(t, now) {
 // O cartão se atualiza com os trajetos, que o app já consulta. O resumo some depois de 15 dias e fica só o texto
 export function TripCard({ message: m }) {
   const { trips, refresh } = useLocationShare();
+  const { user } = useSession();
+  const [open, setOpen] = useState(false);
   const trip = trips?.find((t) => t.id === m.trip_id);
   const [now, setNow] = useState(Date.now());
   const live = trip?.status === 'active';
@@ -96,5 +101,24 @@ export function TripCard({ message: m }) {
   const missing = Boolean(trips) && !trip;
   useEffect(() => { if (missing) refresh(); }, [missing, refresh]);
   if (!trip) return <p>{m.body}</p>;
-  return <Link to={`/localizacao?trajeto=${trip.id}`} className="chat-place"><i><RouteIcon aria-hidden size={22} /></i><span><strong>{m.body}</strong><em>{status(trip, now)}</em></span></Link>;
+  const inside = <><i><RouteIcon aria-hidden size={22} /></i><span><strong>{m.body}</strong><em>{status(trip, now)}</em></span></>;
+  // Convidado não tem a tela Localização: acompanha em uma janela
+  if (user.guest_of) return <><button type="button" className="chat-place" disabled={!live} onClick={() => setOpen(true)}>{inside}</button>{open && <TripView trip={trip} text={status(trip, now)} onClose={() => setOpen(false)} />}</>;
+  return <Link to={`/localizacao?trajeto=${trip.id}`} className="chat-place">{inside}</Link>;
+}
+
+function TripView({ trip, text, onClose }) {
+  const { people } = useSession();
+  const who = people.find((p) => p.id === trip.owner_id);
+  const dest = { lat: trip.dest_lat, lng: trip.dest_lng, radius: trip.dest_radius };
+  const ref = useRef(null);
+  useEffect(() => { ref.current.showModal(); }, []);
+  return (
+    <dialog ref={ref} className="confirm" onClose={onClose} aria-label={`Trajeto até ${trip.dest_name}`}>
+      <h2>{who?.name || 'A outra pessoa'} a caminho de {trip.dest_name}</h2>
+      <Map label={`Mapa do trajeto até ${trip.dest_name}`} color="#2B44B8" area={dest} markers={[{ id: 'destino', ...dest, icon: 'destino', label: trip.dest_name }, ...(trip.lat == null ? [] : [{ id: 'pessoa', lat: trip.lat, lng: trip.lng, icon: trip.vehicle, label: who?.name }])]} />
+      <p role="status">{text}</p>
+      <div className="actions"><button type="button" className="btn" onClick={onClose}>Fechar</button></div>
+    </dialog>
+  );
 }

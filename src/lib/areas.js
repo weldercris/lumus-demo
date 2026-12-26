@@ -15,12 +15,18 @@ export function buildAreas(rows, { hidden, order, screens, kanban }) {
 export const shownAreas = (areas) => Object.values(areas).filter((a) => !a.hidden);
 export const areaHref = (id) => (id === 'casa' ? '/casa' : `/area/${id}`);
 
-// Arquivo único com os registros e os anexos (exames) da área
+// Arquivo único com os registros e os anexos da área
 export async function downloadBackup(data, user, api) {
   const files = {};
-  for (const { file_path: path } of data.tables.exams || []) {
-    if (!path) continue;
-    const blob = await api.download(path);
+  const attachments = [];
+  for (const [table, rows] of Object.entries(data.tables)) {
+    if (table === 'chore_logs' || !rows.length) continue;
+    const ids = new Set(rows.map((r) => r.id));
+    attachments.push(...(await api.attachments(table)).filter((a) => ids.has(a.record_id)));
+  }
+  const exams = (data.tables.exams || []).filter((r) => r.file_path).map((r) => [r.file_path, api.download]);
+  for (const [path, get] of [...exams, ...attachments.map((a) => [a.path, (p) => (p.startsWith('exemplo/') ? api.download(p) : api.getMedia('anexos', p))])]) {
+    const blob = await get(path);
     files[path] = { type: blob.type, base64: await new Promise((resolve, reject) => {
       const r = new FileReader();
       r.onload = () => resolve(r.result.split(',')[1] || '');
@@ -29,7 +35,7 @@ export async function downloadBackup(data, user, api) {
     }) };
   }
   const now = new Date();
-  const body = JSON.stringify({ app: 'Lumus', format: 1, exported_at: now.toISOString(), exported_by: user.name, ...data, files }, null, 2);
+  const body = JSON.stringify({ app: 'Lumus', format: 1, exported_at: now.toISOString(), exported_by: user.name, ...data, attachments, files }, null, 2);
   const slug = data.area.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'area';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));

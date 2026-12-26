@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCheck, Clock, MapPin, Mic, SendHorizontal, Trash2 } from 'lucide-react';
+import { CheckCheck, Clock, FileText, MapPin, Mic, Plus, SendHorizontal, Trash2 } from 'lucide-react';
+import { AttachButtons, PendingList, Photo, PhotoView, usePending } from '../components/Attachments.jsx';
 import AudioPlayer from '../components/AudioPlayer.jsx';
 import AudioRecorder from '../components/AudioRecorder.jsx';
 import Avatar from '../components/Avatar.jsx';
@@ -12,6 +13,7 @@ import ScheduledList, { useScheduled } from '../components/ScheduledList.jsx';
 import { api } from '../lib/api.js';
 import { audioUrl, canRecord } from '../lib/audio.js';
 import { useChat } from '../lib/chat.js';
+import { fileText, isImage, openFile, sizeText } from '../lib/files.js';
 import { splitLinks } from '../lib/links.js';
 import { whenText } from '../lib/schedule.js';
 import { today } from '../lib/scope.js';
@@ -19,6 +21,8 @@ import { useSession } from '../session.js';
 
 const dayOf = (iso) => new Date(iso).toLocaleDateString('sv');
 const dayLabel = (day) => (day === today() ? 'Hoje' : day === today(-1) ? 'Ontem' : new Date(`${day}T12:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }));
+
+const linked = (text) => splitLinks(text).map((p, i) => (p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : p.text));
 
 // Com conta convidada, uma aba para cada conversa. O endereço diz qual está aberta
 export default function Mensagens() {
@@ -40,7 +44,7 @@ export default function Mensagens() {
 
 function Conversa({ peer, tabs }) {
   const { user, partner, pin } = useSession();
-  const { messages: all, more, error, unreadFrom, send, sendAudio, older, markRead, remove } = useChat();
+  const { messages: all, more, error, unreadFrom, send, sendAudio, sendFile, older, markRead, remove } = useChat();
   const [confirm, confirmModal] = useConfirm();
   const [picked, setPicked] = useState(null); // ids marcados para apagar; null fora da seleção
   const messages = all?.filter((m) => m.sender_id === peer?.id || m.recipient_id === peer?.id);
@@ -51,6 +55,9 @@ function Conversa({ peer, tabs }) {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [local, setLocal] = useState(null); // { share } escolhe o que enviar, { view } abre a localização recebida, { route } a rota até ela
+  const files = usePending();
+  const [menu, setMenu] = useState(false); // no celular, os botões ficam atrás do +
+  const [photo, setPhoto] = useState(null);
   const box = useRef(null);
   const field = useRef(null);
   const atEnd = useRef(true);
@@ -74,9 +81,14 @@ function Conversa({ peer, tabs }) {
   const submit = async (e) => {
     e?.preventDefault();
     const body = text.trim();
-    if (!body || busy) return;
-    setBusy(true); setFail(''); atEnd.current = true;
-    try { await send(body, peer?.id); setText(''); } catch (err) { setFail(`Não enviou: ${err.message}`); }
+    if ((!body && !files.items.length) || busy || files.reading) return;
+    setBusy(true); setFail(''); files.setError(''); setMenu(false); atEnd.current = true;
+    try {
+      // O texto é a legenda do primeiro. O que já foi sai da lista, para tentar de novo só o resto
+      let caption = body;
+      for (const f of files.items) { await sendFile(f, caption, peer.id); files.drop(f.id); if (caption) { caption = ''; setText(''); } }
+      if (caption) { await send(caption, peer?.id); setText(''); }
+    } catch (err) { setFail(`Não enviou: ${err.message}`); }
     setBusy(false);
     field.current?.focus();
   };
@@ -120,18 +132,19 @@ function Conversa({ peer, tabs }) {
               {head}
               <Bubble className={`bubble${mine ? ' mine' : ''}`}>
                 {picked && <input type="checkbox" aria-label={`Marcar: ${m.body.slice(0, 60)}`} checked={picked.includes(m.id)} onChange={() => pick(m.id)} />}
-                {m.audio_path && !picked ? <AudioPlayer load={() => audioUrl(m.audio_path, api.getAudio)} seconds={m.audio_seconds} label={`áudio de ${mine ? 'você' : peer.name}`} />
+                {m.audio_path && !picked ? <AudioPlayer load={() => audioUrl(m.audio_path, (p) => api.getMedia('chat-audio', p))} seconds={m.audio_seconds} label={`áudio de ${mine ? 'você' : peer.name}`} />
                 : m.lat != null && !picked ? <LocationCard onOpen={() => setLocal({ view: m })} />
+                : m.file_path && !picked ? <FileMessage message={m} onOpen={() => (isImage(m.file_path) ? setPhoto({ path: m.file_path, name: m.file_name }) : openFile('chat-files', m.file_path, m.file_name).catch((e) => setFail(e.message)))} />
                 : m.trip_id && !picked ? <TripCard message={m} />
                 /* Na seleção, tocar marca a mensagem em vez de abrir o link */
-                : <p>{picked ? m.body : splitLinks(m.body).map((p, i) => (p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : p.text))}</p>}
+                : <p>{picked ? m.body : linked(m.body)}</p>}
                 <small>{new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{mine && m.read_at && <> · lida <CheckCheck aria-hidden size={14} /></>}</small>
               </Bubble>
             </div>
           );
         })}
       </div>
-      {(fail || error) && <p role="alert" className="error">{fail || error}</p>}
+      {(fail || files.error || error) && <p role="alert" className="error">{fail || files.error || error}</p>}
       {!picked && waiting.length > 0 && <details className="chat-later"><summary><Clock aria-hidden size={18} /> {waiting.length === 1 ? `1 agendada: ${whenText(waiting[0]).toLowerCase()}` : `${waiting.length} agendadas`}</summary>
         <ScheduledList rows={waiting} reload={later.reload} onOpen={(row) => setPlan({ row })} onError={setFail} /></details>}
       {confirmModal}
@@ -141,19 +154,36 @@ function Conversa({ peer, tabs }) {
           <button type="button" className="btn ghost" onClick={() => setPicked(null)}>Cancelar</button>
           <button type="button" className="btn risk" disabled={busy || !chosen.length} onClick={removePicked}>Apagar</button>
         </div>
-      ) : recording ? <AudioRecorder onSend={submitAudio} onClose={() => setRecording(false)} onError={setFail} /> : <form onSubmit={submit}>
-        <textarea ref={field} rows="1" aria-label="Mensagem" placeholder="Mensagem" maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
-        {!user.guest_of && peer && <button type="button" className="btn ghost" aria-label="Agendar mensagem" title="Agendar mensagem" onClick={() => setPlan({})}><Clock aria-hidden size={20} /></button>}
-        {!user.guest_of && peer && peer === partner && !text.trim() && <button type="button" className="btn ghost" aria-label="Enviar localização ou rota" title="Enviar localização ou rota" onClick={() => { setFail(''); setLocal({ share: true }); }}><MapPin aria-hidden size={20} /></button>}
+      ) : recording ? <AudioRecorder onSend={submitAudio} onClose={() => setRecording(false)} onError={setFail} /> : <form onSubmit={submit} onPaste={files.onPaste}>
+        {(files.items.length > 0 || files.reading) && <ul className="file-list" data-busy aria-label="Para enviar"><PendingList files={files} disabled={busy} />{files.reading && <li role="status">Preparando…</li>}</ul>}
+        {peer && <button type="button" className="btn ghost chat-plus" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}><Plus aria-hidden size={22} /></button>}
+        <textarea ref={field} rows="1" aria-label="Mensagem" placeholder={files.items.length ? 'Legenda' : 'Mensagem'} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
+        {peer && <div className={menu ? 'chat-tools open' : 'chat-tools'} onClick={() => setMenu(false)}>
+        <AttachButtons files={files} />
+        {!user.guest_of && !files.items.length && <button type="button" className="btn ghost" aria-label="Agendar mensagem" title="Agendar mensagem" onClick={() => setPlan({})}><Clock aria-hidden size={20} /><span>Agendar mensagem</span></button>}
+        {!text.trim() && !files.items.length && <button type="button" className="btn ghost" aria-label="Enviar localização ou rota" title="Enviar localização ou rota" onClick={() => { setFail(''); setLocal({ share: true }); }}><MapPin aria-hidden size={20} /><span>{user.guest_of ? 'Enviar localização' : 'Localização ou rota'}</span></button>}
+        </div>}
         {/* Some quando há texto, para dar espaço; Enviar não muda de lugar */}
-        {peer && !text.trim() && canRecord() && <button type="button" className="btn ghost" aria-label="Gravar áudio" title="Gravar áudio" onClick={() => { setFail(''); setRecording(true); }}><Mic aria-hidden size={20} /></button>}
-        <button className="btn" aria-label="Enviar" disabled={busy || !text.trim()}><SendHorizontal aria-hidden size={20} /></button>
+        {peer && !text.trim() && !files.items.length && canRecord() && <button type="button" className="btn ghost" aria-label="Gravar áudio" title="Gravar áudio" onClick={() => { setFail(''); setRecording(true); }}><Mic aria-hidden size={20} /></button>}
+        <button className="btn" aria-label="Enviar" disabled={busy || files.reading || (!text.trim() && !files.items.length)}><SendHorizontal aria-hidden size={20} /></button>
       </form>}
     </div>
+    {photo && <PhotoView bucket="chat-files" file={photo} onClose={() => setPhoto(null)} />}
     {local?.share && <ShareLocation peer={peer} onClose={() => setLocal(null)} onSent={() => { atEnd.current = true; }} onError={setFail} />}
-    {local?.view && <LocationView message={local.view} name={local.view.sender_id === user.id ? '' : peer.name} onClose={() => setLocal(null)} onRoute={local.view.sender_id === user.id ? undefined : (route) => setLocal({ route })} />}
+    {local?.view && <LocationView message={local.view} name={local.view.sender_id === user.id ? '' : peer.name} onClose={() => setLocal(null)} onRoute={user.guest_of || local.view.sender_id === user.id ? undefined : (route) => setLocal({ route })} />}
     {local?.route && <Navigation dest={local.route} onClose={() => setLocal(null)} />}
     {plan && <ScheduleForm row={plan.row} peer={peer} text={text} onClose={() => setPlan(null)} onSaved={async () => { if (!plan.row) setText(''); setPlan(null); await later.reload(); }} />}
+    </>
+  );
+}
+
+function FileMessage({ message: m, onOpen }) {
+  const image = isImage(m.file_path);
+  return (
+    <>
+      {image ? <button type="button" className="chat-photo" aria-label="Abrir foto" onClick={onOpen}><Photo bucket="chat-files" path={m.file_path} name="" /></button>
+        : <button type="button" className="chat-place" onClick={onOpen}><i><FileText aria-hidden size={22} /></i><span><strong>{m.file_name}</strong><em>{sizeText(m.file_size)}</em></span></button>}
+      {m.body !== fileText(m.file_path, m.file_name) && <p>{linked(m.body)}</p>}
     </>
   );
 }

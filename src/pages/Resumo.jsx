@@ -36,7 +36,7 @@ export default function Resumo() {
           out += `\n### ${entity.label}\n`;
           for (const r of rows) {
             seen.add(r.id);
-            const parts = entity.fields.filter((f) => f.type !== 'file' && f.name !== 'title' && r[f.name] !== null && r[f.name] !== undefined && r[f.name] !== '')
+            const parts = entity.fields.filter((f) => f.name !== 'title' && r[f.name] !== null && r[f.name] !== undefined && r[f.name] !== '')
               .map((f) => {
                 const v = r[f.name];
                 const shown = f.type === 'date' ? fmtDate(v) : f.type === 'check' ? (v ? 'sim' : 'não')

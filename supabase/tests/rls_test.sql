@@ -539,6 +539,29 @@ select tidy_trips(); select ok((select status = 'lost' and lat is null from trip
 update trips set ended_at = now() - interval '14 days'; select tidy_trips(); select ok((select count(*) from trips) = 1, 'resumo do trajeto continua com 14 dias');
 update trips set ended_at = now() - interval '16 days'; select tidy_trips(); select ok((select count(*) from trips) = 0, 'e some depois de 15');
 delete from trips; delete from places; delete from messages; delete from notifications;
+-- Rota antes da automação (035)
+set role authenticated; set test.uid = :'a';
+insert into places (name, lat, lng, visibility) values ('Rota L', -23.5000, -46.6000, 'couple'), ('Caminho', -23.5500, -46.6000, 'couple');
+insert into place_rules (place_id, event, message) select id, 'arrive', 'auto ' || name from places;
+insert into place_rules (place_id, event, message) select id, 'leave', 'saí ' || name from places where name = 'Rota L';
+select send_position(-23.6, -46.6, 10);
+select set_config('test.tr', start_trip('Rota L', -23.5005, -46.6, 50, 'carro', -23.6, -46.6, 10)::text, false);
+select send_position(-23.55, -46.6, 10, current_setting('test.tr')::uuid);
+select ok((select string_agg(body, ',') from messages) = 'auto Caminho', 'em rota, a automação de outro lugar continua valendo');
+select send_position(-23.4995, -46.6, 10, current_setting('test.tr')::uuid); select send_position(-23.4995, -46.6, 10);
+select ok((select count(*) from messages) = 1 and (select status from trips) = 'active', 'perto do destino da rota, a automação dele espera');
+select ok(send_position(-23.5005, -46.6, 10, current_setting('test.tr')::uuid) = 'arrived', 'a rota chega'); select send_position(-23.5, -46.6, 10);
+select ok((select count(*) from messages) = 1, 'e a automação do destino não repete a chegada');
+reset role; select ok((select count(*) from notifications where title like '% chegou' and user_id = :'b') = 1, 'sai um aviso só, o da rota');
+update trips set ended_at = now() - interval '11 minutes'; set role authenticated;
+select send_position(-23.5, -46.6, 10); select ok((select count(*) from messages) = 1, 'nem depois, sem sair do lugar');
+select send_position(-23.6, -46.6, 10); select ok((select count(*) from messages where body = 'saí Rota L') = 1, 'a de saída continua valendo');
+select send_position(-23.5, -46.6, 10); select ok((select count(*) from messages where body = 'auto Rota L') = 1, 'sem rota, a automação volta a disparar');
+reset role; update place_rules set last_fired_at = null; delete from messages; set role authenticated; select send_position(-23.6, -46.6, 10);
+select set_config('test.tr', start_trip('Rota L', -23.5005, -46.6, 50, 'carro', -23.6, -46.6, 10)::text, false);
+select send_position(-23.4995, -46.6, 10, current_setting('test.tr')::uuid); select end_trip(current_setting('test.tr')::uuid); select send_position(-23.4995, -46.6, 10);
+select ok((select count(*) from messages where body = 'auto Rota L') = 1, 'rota encerrada antes de chegar: vale a automação');
+reset role; delete from trips; delete from places; delete from messages; delete from notifications;
 set role anon; select pg_temp.recusa($$select * from places$$, 'visitante não vê lugares', 'permission denied'); select pg_temp.recusa($$select send_position(0, 0, 1)$$, 'nem envia posição', 'permission denied'); reset role;
 
 -- Agenda (019)
@@ -802,7 +825,8 @@ select pg_temp.recusa($$select finance_import(finance_version(), 'x', '[]', '[]'
 select pg_temp.recusa($$insert into incomes (title, month) values ('x', '2027-01')$$, 'nem grava', 'row-level security');
 reset test.client; delete from assistants;
 -- Listas de compras (026): a lista é uma dívida, e o valor é a soma dos itens
-reset role; delete from debts; delete from incomes; set role authenticated; set test.uid = :'a';
+reset role; update finance_imports set created_at = created_at - interval '1 day'; -- o relógio da máquina pode voltar alguns segundos
+delete from debts; delete from incomes; set role authenticated; set test.uid = :'a';
 insert into debts (id, title, due, amount, shopping) values ('00000000-0000-0000-0000-0000000000e1', 'mercado', '2027-01', 999, true), ('00000000-0000-0000-0000-0000000000e2', 'luz', '2027-01', 50, null);
 select ok((select amount is null from debts where title = 'mercado'), 'lista nova não tem valor, mesmo que digitem');
 insert into debt_items (debt_id, title, quantity, price) values ('00000000-0000-0000-0000-0000000000e1', 'arroz', 2, 10.05), ('00000000-0000-0000-0000-0000000000e1', 'queijo', 0.333, 59.90), ('00000000-0000-0000-0000-0000000000e1', 'sal', 1, null);
@@ -928,10 +952,17 @@ insert into messages (body, lat, lng, accuracy) values ('Localização', -23.5, 
 select ok((select lat = -23.5 and recipient_id = :'b' from messages), 'localização sai como mensagem');
 select pg_temp.recusa($$insert into messages (body, lat) values ('x', 1)$$, 'mas não pela metade', 'messages_local');
 select pg_temp.recusa($$insert into messages (body, lat, lng, accuracy) values ('x', 91, 0, 1)$$, 'nem fora do mapa', 'messages_local');
-select pg_temp.recusa(format('insert into messages (body, recipient_id, lat, lng, accuracy) values (%L, %L, 1, 1, 1)', 'x', :'g'), 'nem para o convidado', 'row-level security');
+insert into messages (body, recipient_id, lat, lng, accuracy) values ('Localização', :'g', 1, 1, 1);
+select pg_temp.recusa(format('insert into messages (body, recipient_id, lat, lng, accuracy) values (%L, %L, 1, 1, 1)', 'x', :'x'), 'nem para quem é de fora', 'row-level security');
 select set_config('test.tr', start_trip('Casa', -23.5, -46.6, 150, 'carro', -23.6, -46.6, 10)::text, false);
 insert into messages (body, trip_id) values ('Trajeto até Casa', current_setting('test.tr')::uuid);
-select pg_temp.recusa(format('insert into messages (body, recipient_id, trip_id) values (%L, %L, %L)', 'x', :'g', current_setting('test.tr')), 'trajeto também não vai ao convidado', 'row-level security');
+set test.uid = :'g'; select ok((select count(*) from trips) = 0, 'convidado não vê trajeto que não mandaram para ele'); set test.uid = :'a';
+insert into messages (body, recipient_id, trip_id) values ('Trajeto até Casa', :'g', current_setting('test.tr')::uuid);
+set test.uid = :'g'; select ok((select lat = -23.6 from trips) and (select count(*) from trip_points) = 0, 'convidado acompanha o que recebeu, sem o percurso');
+reset role; select ok((select count(*) from notifications where user_id = :'g' and body = 'Trajeto até Casa') = 1, 'e recebe o aviso'); set role authenticated; set test.uid = :'g';
+select pg_temp.recusa($$select start_trip('X', 1, 1, 150, 'carro', 2, 2, 10)$$, 'mas não começa trajeto', 'Sem acesso');
+set test.uid = :'a'; delete from messages where recipient_id = :'g' and trip_id is not null;
+set test.uid = :'g'; select ok((select count(*) from trips) = 0, 'sem a mensagem, deixa de ver'); set test.uid = :'a';
 set test.uid = :'b';
 select ok((select count(*) from messages where trip_id is not null) = 1, 'a outra pessoa recebe o trajeto');
 select ok((select count(*) from notifications) = 2 and (select count(*) from notifications where title like '% está a caminho') = 1, 'com um aviso só, além do da localização');
@@ -939,10 +970,75 @@ select pg_temp.recusa($$insert into messages (body, trip_id) values ('x', curren
 reset role; update trips set started_at = now() - interval '5 minutes'; set role authenticated; set test.uid = :'a';
 insert into messages (body, trip_id) values ('Trajeto até Casa', current_setting('test.tr')::uuid);
 set test.uid = :'b'; select ok((select count(*) from notifications where body = 'Trajeto até Casa') = 1, 'trajeto que já vinha de antes avisa');
-set test.uid = :'g'; select ok((select count(*) from messages) = 0, 'convidado não vê localização');
-select pg_temp.recusa($$insert into messages (body, lat, lng, accuracy) values ('x', 1, 1, 1)$$, 'nem manda', 'row-level security');
+set test.uid = :'g'; select ok((select count(*) from messages) = 1, 'convidado vê só a localização que mandaram para ele');
+insert into messages (body, lat, lng, accuracy) values ('Localização', 1, 1, 1); select ok((select count(*) from messages where recipient_id = :'a') = 1, 'e manda a dele');
+select pg_temp.recusa(format('insert into messages (body, recipient_id, lat, lng, accuracy) values (%L, %L, 1, 1, 1)', 'x', :'b'), 'só para quem o criou', 'row-level security');
+reset role; delete from messages where :'g' in (sender_id, recipient_id); set role authenticated;
 set test.uid = :'a'; set test.client = 'conv'; select ok((select count(*) from messages) = 0, 'assistente não vê localização nas mensagens'); reset test.client;
 select end_trip(current_setting('test.tr')::uuid);
 select pg_temp.recusa($$insert into messages (body, trip_id) values ('x', current_setting('test.tr')::uuid)$$, 'trajeto terminado não se manda', 'row-level security');
 delete from trips; select ok((select count(*) from messages) = 3 and (select count(*) from messages where trip_id is not null) = 0, 'apagar o trajeto mantém a mensagem');
 reset role; delete from messages; delete from notifications;
+
+-- Fotos e documentos nas mensagens (033)
+delete from storage.objects;
+set role authenticated; set test.uid = :'a';
+insert into storage.objects values ('chat-files', :'a' || '/' || :'b' || '/' || :'f' || '.pdf'), ('chat-files', :'a' || '/' || :'g' || '/' || :'f' || '.jpg');
+insert into messages (body, file_path, file_name, file_size) values ('Documento: conta.pdf', :'a' || '/' || :'b' || '/' || :'f' || '.pdf', 'conta.pdf', 1000);
+select ok((select file_name = 'conta.pdf' from messages), 'documento sai como mensagem');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'chat-files', :'b' || '/' || :'a' || '/' || :'f' || '.pdf'), 'ninguém manda arquivo em nome do outro', 'row-level security');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'chat-files', :'a' || '/' || :'b' || '/' || :'f' || '.html'), 'nem página da web', 'row-level security');
+select pg_temp.recusa(format('insert into messages (body, file_path, file_name, file_size) values (%L, %L, %L, 5)', 'x', :'a' || '/' || :'g' || '/' || :'f' || '.jpg', 'x.jpg'), 'mensagem não aponta para arquivo de outra conversa', 'messages_file');
+select pg_temp.recusa(format('insert into messages (body, file_path) values (%L, %L)', 'x', :'a' || '/' || :'b' || '/' || :'f' || '.pdf'), 'nem fica sem nome e tamanho', 'messages_file');
+set test.uid = :'b'; select ok((select count(*) from storage.objects) = 1, 'a outra pessoa abre o dela, e não o do convidado');
+set test.uid = :'g'; select ok((select count(*) from storage.objects) = 1, 'convidado abre só o da própria conversa');
+delete from storage.objects; select ok((select count(*) from storage.objects) = 1, 'e não apaga');
+set test.uid = :'x'; select ok((select count(*) from storage.objects) = 0, 'terceiro não abre');
+set test.uid = :'a'; set test.client = 'conv'; select ok((select count(*) from storage.objects) = 0, 'assistente não abre'); reset test.client;
+set test.uid = :'b'; delete from storage.objects; reset role; select ok((select count(*) from storage.objects) = 1, 'quem recebeu também apaga');
+delete from storage.objects; delete from messages; delete from notifications;
+
+-- Anexos dos registros (033)
+\set f2 '00000000-0000-0000-0000-0000000000f2'
+\set f3 '00000000-0000-0000-0000-0000000000f3'
+\set f4 '00000000-0000-0000-0000-0000000000f4'
+delete from debts; delete from incomes;
+set role authenticated; set test.uid = :'a';
+insert into tasks (id, title, visibility) values (:'f', 'anexo meu', 'private'), (:'f2', 'anexo visível', 'shared'), (:'f3', 'anexo nosso', 'couple');
+insert into storage.objects select 'anexos', :'a' || '/' || x || '.pdf' from unnest(array[:'f', :'f2', :'f3', :'f4']) x;
+insert into attachments (table_name, record_id, path, name, size) select 'tasks', x::uuid, :'a' || '/' || x || '.pdf', 'a.pdf', 10 from unnest(array[:'f', :'f2', :'f3']) x;
+select ok((select count(*) from attachments) = 3 and (select count(*) from storage.objects) = 4, 'dono vê os próprios anexos');
+select pg_temp.recusa(format('insert into attachments (table_name, record_id, path, name, size) values (%L, %L, %L, %L, 1)', 'profiles', :'a', :'a' || '/' || :'f4' || '.pdf', 'x'), 'anexo só nos registros previstos', 'row-level security');
+select pg_temp.recusa(format('insert into attachments (table_name, record_id, path, name, size) values (%L, %L, %L, %L, 1)', 'tasks', :'f', :'b' || '/' || :'f4' || '.pdf', 'x'), 'nem com o arquivo do outro', 'attachments_check');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'anexos', :'b' || '/' || :'f4' || '.pdf'), 'nem na pasta do outro', 'row-level security');
+delete from storage.objects; select ok((select count(*) from storage.objects) = 3, 'só se apaga arquivo que não está em nenhum registro');
+set test.uid = :'b';
+select ok((select count(*) from attachments) = 2 and (select count(*) from storage.objects) = 2, 'a outra pessoa não vê anexo de registro privado, nem o arquivo');
+delete from attachments; select ok((select count(*) from attachments) = 1, 'e só apaga o de registro que ela edita');
+insert into storage.objects values ('anexos', :'b' || '/' || :'f4' || '.jpg');
+select pg_temp.recusa(format('insert into attachments (table_name, record_id, path, name, size) values (%L, %L, %L, %L, 1)', 'tasks', :'f2', :'b' || '/' || :'f4' || '.jpg', 'x'), 'não anexa no que só pode ver', 'row-level security');
+select pg_temp.recusa(format('insert into attachments (table_name, record_id, path, name, size) values (%L, %L, %L, %L, 1)', 'tasks', :'f', :'b' || '/' || :'f4' || '.jpg', 'x'), 'nem no que não vê', 'row-level security');
+insert into attachments (table_name, record_id, path, name, size) values ('tasks', :'f3', :'b' || '/' || :'f4' || '.jpg', 'foto.jpg', 1);
+select pg_temp.recusa($$update attachments set name = 'x'$$, 'anexo não se altera', 'permission denied');
+set test.uid = :'a'; select ok((select count(*) from storage.objects where name like :'b' || '%') = 1, 'no registro dos dois, um abre o do outro');
+update tasks set visibility = 'private' where id = :'f3'; set test.uid = :'b';
+select ok((select count(*) from attachments where record_id = :'f3') = 0, 'registro que virou privado leva o anexo junto'); set test.uid = :'a';
+set test.client = 'conv'; select ok((select count(*) from attachments) + (select count(*) from storage.objects) = 0, 'assistente não vê anexo'); reset test.client;
+set test.uid = :'g'; select ok((select count(*) from attachments) + (select count(*) from storage.objects) = 0, 'convidado também não');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'anexos', :'g' || '/' || :'f4' || '.jpg'), 'nem guarda arquivo', 'row-level security');
+set test.uid = :'x'; select ok((select count(*) from attachments) + (select count(*) from storage.objects) = 0, 'nem quem é de fora');
+set test.uid = :'a'; delete from tasks where id in (:'f', :'f2', :'f3'); reset role;
+select ok((select count(*) from attachments) = 0, 'apagar o registro apaga os anexos');
+update storage.objects set created_at = now() - interval '2 hours'; set role authenticated;
+select ok((select count(*) from orphan_files()) = 3, 'os arquivos que sobraram aparecem para quem enviou');
+delete from storage.objects; set test.uid = :'b'; select ok((select count(*) from orphan_files()) = 1, 'cada um limpa os seus');
+set test.uid = :'a'; insert into storage.objects values ('anexos', :'a' || '/' || :'f' || '.pdf'); select ok((select count(*) from orphan_files()) = 0, 'envio em andamento não é limpo');
+insert into debts (id, title, due, amount) values (:'f2', 'boleto', '2027-01', 5);
+insert into attachments (table_name, record_id, path, name, size) values ('debts', :'f2', :'a' || '/' || :'f' || '.pdf', 'boleto.pdf', 10);
+set test.uid = :'b'; select ok((select count(*) from attachments) = 1 and (select count(*) from storage.objects where name like :'a' || '%') = 1, 'anexo de finanças é dos dois'); set test.uid = :'a';
+select set_config('test.imp', finance_import(finance_version(), 'x', format('[{"id":"%s","title":"boleto","amount":"9","due":"2027-01"}]', :'f2')::jsonb, '[]')::text, false); select finance_undo_import(current_setting('test.imp')::uuid);
+select ok((select amount = 5 from debts) and (select count(*) from attachments) = 1, 'importar e desfazer não perde o anexo');
+delete from debts; select ok((select count(*) from attachments) = 0, 'apagar a dívida leva o anexo');
+set role anon; select pg_temp.recusa($$select * from attachments$$, 'visitante não vê anexos', 'permission denied'); reset role;
+delete from storage.objects; delete from notifications;
+

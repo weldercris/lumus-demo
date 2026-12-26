@@ -10,7 +10,7 @@ const select = (name, label, options) => ({ name, label, type: 'select', options
 const category = { name: 'category_id', label: 'Categoria', type: 'category' };
 
 export const ENTITIES = {
-  exams: { label: 'Exames', fields: [title('Exame'), date(), { name: 'file_path', label: 'Arquivo (PDF ou foto)', type: 'file' }, notes] },
+  exams: { label: 'Exames', fields: [title('Exame'), date(), notes] },
   appointments: { label: 'Consultas e check-ups', fields: [title(), date(), { name: 'time', label: 'Horário', type: 'time' }, notes] },
   workouts: { label: 'Atividade física', check: 'done', fields: [title('Atividade'), date('date', 'Data', { today: true }), { name: 'minutes', label: 'Minutos', type: 'number', min: 0 }, done] },
   therapy_notes: { label: 'Terapia', alwaysPrivate: true, fields: [title(), date('date', 'Data', { today: true }), notes] },

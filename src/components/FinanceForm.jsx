@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { addMonths, DEBT_KINDS, INCOME_KINDS, isMonth, LATE, monthLabel, PERIODS, SERASA, series, STATUSES } from '../lib/finance.js';
 import { readMoney } from '../lib/financeImport.js';
 import { today } from '../lib/scope.js';
+import Attachments, { useRecordFiles } from './Attachments.jsx';
 import { useConfirm } from './Confirm.jsx';
 
 export const financeError = (e) => (e?.code === 'PGRST116' ? 'Este item não existe mais. A outra pessoa pode ter apagado.' : e?.message || 'Não deu certo. Tente de novo.');
@@ -33,6 +34,8 @@ export default function FinanceForm({ table, row, month, shopping: fresh, data, 
   const shopping = Boolean(fresh || row?.shopping); // lista de compras: o valor vem dos itens
   const when = debt ? 'due' : 'month';
   const [v, setV] = useState(() => (row ? typed(row, NEW[table]) : { ...NEW[table], [when]: month, ...(fresh && { kind: 'Alimentação em dinheiro' }) }));
+  const files = useRecordFiles(table, row);
+  const made = useRef(null); // já gravado, se um anexo falhou depois. Em uma série, o anexo fica no primeiro mês
   const [extra, setExtra] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,6 +52,11 @@ export default function FinanceForm({ table, row, month, shopping: fresh, data, 
   const repeats = row || shopping || !isMonth(v[when]) ? 0 : !debt ? 24 : parcels || (v.kind === 'Conta fixa' ? 24 : 0);
   const more = Math.min(extra, repeats);
 
+  const save = async (work) => {
+    made.current = await work() || made.current;
+    await files.commit(made.current.id);
+    return made.current;
+  };
   const run = async (work, text) => {
     setBusy(true); setError('');
     let saved;
@@ -62,15 +70,17 @@ export default function FinanceForm({ table, row, month, shopping: fresh, data, 
     if (row) {
       // Só o que mudou: não desfaz o que a outra pessoa alterou em outro campo
       const patch = Object.fromEntries(Object.entries(values).filter(([k, x]) => !(shopping && k === 'amount') && x !== (row[k] ?? null)));
-      if (!Object.keys(patch).length) { onClose(); return; }
-      run(() => api.update(table, row.id, patch), 'Alterado.');
+      const changed = Object.keys(patch).length > 0;
+      if (!changed && !files.dirty) { ref.current.close(); return; }
+      run(() => save(async () => (changed ? api.update(table, row.id, patch) : row)), 'Alterado.');
       return;
     }
-    if (fresh) { run(() => api.insert('debts', { ...values, amount: null, shopping: true }), 'Lista criada.'); return; }
+    if (made.current) { run(() => save(() => api.update(table, made.current.id, shopping ? { ...values, amount: undefined } : values)), 'Criado.'); return; }
+    if (fresh) { run(() => save(() => api.insert('debts', { ...values, amount: null, shopping: true })), 'Lista criada.'); return; }
     const list = series(values, more);
     const same = list.filter((n) => data[table].some((o) => o.title.trim().toLowerCase() === n.title.toLowerCase() && o[when] === n[when] && (!debt || o.installment === n.installment)));
     if (same.length && !(await confirm({ title: 'Criar de novo?', text: `“${values.title}” já existe em ${same.slice(0, 3).map((n) => (isMonth(n[when]) ? monthLabel(n[when]) : n[when] || 'sem mês')).join(', ')}${same.length > 3 ? ` e mais ${same.length - 3}` : ''}.`, action: 'Criar mesmo assim' }))) return;
-    run(() => api.insertMany(table, list), list.length > 1 ? `${list.length} itens criados, até ${monthLabel(list.at(-1)[when])}.` : 'Criado.');
+    run(() => save(async () => (await api.insertMany(table, list))[0]), list.length > 1 ? `${list.length} itens criados, até ${monthLabel(list.at(-1)[when])}.` : 'Criado.');
   };
   const remove = async () => {
     const where = isMonth(row[when]) ? ` Só o de ${monthLabel(row[when])} é apagado.` : '';
@@ -80,8 +90,8 @@ export default function FinanceForm({ table, row, month, shopping: fresh, data, 
   const name = shopping ? 'lista de compras' : debt ? 'dívida' : 'receita';
   return (
     <>
-      <dialog ref={ref} onClose={onClose} aria-label={shopping ? 'Lista de compras' : debt ? 'Dívida' : 'Receita'}>
-        <form onSubmit={submit}>
+      <dialog ref={ref} onClose={() => (made.current ? onSaved('') : onClose())} aria-label={shopping ? 'Lista de compras' : debt ? 'Dívida' : 'Receita'}>
+        <form onSubmit={submit} onPaste={files.onPaste}>
           <h2>{row ? `Editar ${name}` : `Nova ${name}`}</h2>
           <fieldset disabled={busy}>
             <label className="wide"><span>{shopping ? 'Nome da lista' : debt ? 'Conta' : 'Receita'}</span><input type="text" placeholder={shopping ? 'Mercado do mês' : undefined} required maxLength={200} autoComplete="off" {...field('title')} /></label>
@@ -108,11 +118,12 @@ export default function FinanceForm({ table, row, month, shopping: fresh, data, 
               </select></label>}
             <label className="wide"><span>Observação</span><textarea rows="2" maxLength={2000} {...field('notes')} /></label>
           </fieldset>
+          <Attachments files={files} />
           {error && <p role="alert" className="error">{error}</p>}
           <div className="actions">
             {row && <button type="button" className="link danger" disabled={busy} onClick={remove}><Trash2 aria-hidden size={18} /> Apagar</button>}
-            <button type="button" className="btn ghost" onClick={onClose}>Fechar</button>
-            <button className="btn" disabled={busy}>{more ? `Criar ${more + 1}` : 'Salvar'}</button>
+            <button type="button" className="btn ghost" onClick={() => ref.current.close()}>Fechar</button>
+            <button className="btn" disabled={busy || files.reading}>{more ? `Criar ${more + 1}` : 'Salvar'}</button>
           </div>
         </form>
       </dialog>

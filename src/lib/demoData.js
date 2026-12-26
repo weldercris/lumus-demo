@@ -85,10 +85,11 @@ export function seed() {
     topic_items: [
       inTrip(topics[0], 'Passeio de barco', { date: today(24) }), inTrip(topics[0], 'Escolher a trilha', { date: today(5), doing: true }), inTrip(topics[0], 'Ver a previsão do tempo', { date: today(18) }),
       inTrip(topics[1], 'Pagar a pousada', { date: today(3), notes: 'Metade agora, metade na chegada.' }), inTrip(topics[1], 'Comprar as passagens', { done: true, date: today(-6) }), leo({ title: 'Alugar o carro', topic_id: topics[1].id, done: false, doing: true }),
-      row({ title: 'Separar os documentos', area: TRIP, done: false, date: today(6) }),
+      row({ id: 'documentos-da-viagem', title: 'Separar os documentos', area: TRIP, done: false, date: today(6) }),
       row({ title: 'Trocar o vaso da samambaia', topic_id: garden.id, done: false, date: today(2) }), row({ title: 'Adubar a horta', topic_id: garden.id, done: true }),
       row({ title: 'Vinil da banda favorita', topic_id: surprise.id, done: false, visibility: 'private' }),
     ],
+    attachments: [row({ table_name: 'topic_items', record_id: 'documentos-da-viagem', path: 'exemplo/lista.txt', name: 'lista-de-documentos.txt', size: 18 })],
     chores: [row({ title: 'Lavar a louça', due_date: today(), recurrence: 'daily', assignee: 'u2', done: false }), row({ title: 'Trocar a roupa de cama', due_date: today(3), recurrence: 'weekly', assignee: null, done: false }), row({ title: 'Levar o lixo reciclável', due_date: today(-1), recurrence: 'none', assignee: 'u1', done: false }), row({ title: 'Limpar a geladeira', due_date: today(-4), recurrence: 'none', assignee: 'u2', done: true })],
     shopping_items: [row({ title: 'Pilhas', quantity: '4', category: 'Casa', done: false }), row({ title: 'Lâmpada da sala', quantity: '1', category: 'Casa', done: false }), row({ title: 'Ração do gato', quantity: '3 kg', category: 'Pets', done: false }), row({ title: 'Esponja', quantity: '1 pacote', category: 'Casa', done: true })],
     goals: [row({ title: 'Reserva de emergência', area: 'casal', progress: 45, due_date: today(200) }), row({ title: 'Viagem de férias', area: 'casal', progress: 70, due_date: today(24) }), row({ title: 'Certificação em nuvem', area: 'profissional', progress: 30, due_date: today(90), visibility: 'shared' })],

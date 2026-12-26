@@ -91,7 +91,7 @@ export default function Localizacao() {
 
   return (
     <>
-      <div className="banner" style={{ background: '#2B44B8' }}><div><h1>Localização</h1><p>Rotas, trajetos ao vivo e avisos de chegada, só entre vocês dois</p></div><MapPin aria-hidden size={40} /></div>
+      <div className="banner" style={{ background: '#2B44B8' }}><div><h1>Localização</h1><p>Rotas, trajetos ao vivo e avisos de chegada</p></div><MapPin aria-hidden size={40} /></div>
       {(error || places.error || fail) && <p role="alert" className="error">{error || places.error || fail}</p>}
       {opened && <section className="panel" role="status"><h2>{who(opened)} · {opened.dest_name}</h2><p>{result(opened)}</p><button className="btn ghost" onClick={() => setParams({}, { replace: true })}>Entendi</button></section>}
       {!trips && !error && <p className="muted">Carregando…</p>}

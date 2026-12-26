@@ -40,12 +40,13 @@ export const fmtSpan = (ms) => {
 };
 
 // Fica no app todo: o trajeto continua enviando em qualquer tela, enquanto o Lumus estiver visível
-export function useLocationState(userId) {
+// guest: conta convidada só acompanha o trajeto que recebeu; não envia posição
+export function useLocationState(userId, guest = false) {
   const [trips, setTrips] = useState(null);
   const [error, setError] = useState('');
   const [problem, setProblem] = useState(''); // do envio, neste aparelho
   const [tripId, setTripId] = useState(() => localStorage.getItem(TRIP));
-  const [auto, setAuto] = useState(() => localStorage.getItem(AUTO) === '1');
+  const [auto, setAuto] = useState(() => !guest && localStorage.getItem(AUTO) === '1');
 
   const refresh = useCallback(async () => {
     try { setTrips(await api.list('trips', ['started_at', false])); setError(''); } catch (e) { setError(e.message); }
