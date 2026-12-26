@@ -159,6 +159,9 @@ if (psql("select to_regclass('public.scheduled_messages') is null") === 't') {
 if (psql("select not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'messages' and column_name = 'audio_path')") === 't') {
   psql(`${readFileSync('supabase/migrations/031_audio_messages.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
 }
+if (psql("select not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'messages' and column_name = 'trip_id')") === 't') {
+  psql(`${readFileSync('supabase/migrations/032_chat_location.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
 // PIN de exemplo para quem ainda não tem, conferido como na função login (o segredo local é o LOCAL_JWT_SECRET)
 const pins = { a: ['+5511900000001', '4826'], b: ['+5511900000002', '5937'] };
 for (const [k, [phone, pin]] of Object.entries(pins)) {

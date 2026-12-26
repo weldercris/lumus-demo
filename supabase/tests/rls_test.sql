@@ -920,3 +920,29 @@ select ok((select count(*) from storage.objects) = 3, 'ninguém de fora apagou n
 set test.uid = :'b'; delete from storage.objects; reset role;
 select ok((select count(*) from storage.objects) = 2, 'quem recebeu também apaga, só da própria conversa');
 delete from storage.objects; delete from messages; delete from notifications;
+
+-- Localização e trajeto nas mensagens (032)
+delete from trips; delete from messages; delete from notifications;
+set role authenticated; set test.uid = :'a';
+insert into messages (body, lat, lng, accuracy) values ('Localização', -23.5, -46.6, 12);
+select ok((select lat = -23.5 and recipient_id = :'b' from messages), 'localização sai como mensagem');
+select pg_temp.recusa($$insert into messages (body, lat) values ('x', 1)$$, 'mas não pela metade', 'messages_local');
+select pg_temp.recusa($$insert into messages (body, lat, lng, accuracy) values ('x', 91, 0, 1)$$, 'nem fora do mapa', 'messages_local');
+select pg_temp.recusa(format('insert into messages (body, recipient_id, lat, lng, accuracy) values (%L, %L, 1, 1, 1)', 'x', :'g'), 'nem para o convidado', 'row-level security');
+select set_config('test.tr', start_trip('Casa', -23.5, -46.6, 150, 'carro', -23.6, -46.6, 10)::text, false);
+insert into messages (body, trip_id) values ('Trajeto até Casa', current_setting('test.tr')::uuid);
+select pg_temp.recusa(format('insert into messages (body, recipient_id, trip_id) values (%L, %L, %L)', 'x', :'g', current_setting('test.tr')), 'trajeto também não vai ao convidado', 'row-level security');
+set test.uid = :'b';
+select ok((select count(*) from messages where trip_id is not null) = 1, 'a outra pessoa recebe o trajeto');
+select ok((select count(*) from notifications) = 2 and (select count(*) from notifications where title like '% está a caminho') = 1, 'com um aviso só, além do da localização');
+select pg_temp.recusa($$insert into messages (body, trip_id) values ('x', current_setting('test.tr')::uuid)$$, 'mas não manda o trajeto do outro', 'row-level security');
+reset role; update trips set started_at = now() - interval '5 minutes'; set role authenticated; set test.uid = :'a';
+insert into messages (body, trip_id) values ('Trajeto até Casa', current_setting('test.tr')::uuid);
+set test.uid = :'b'; select ok((select count(*) from notifications where body = 'Trajeto até Casa') = 1, 'trajeto que já vinha de antes avisa');
+set test.uid = :'g'; select ok((select count(*) from messages) = 0, 'convidado não vê localização');
+select pg_temp.recusa($$insert into messages (body, lat, lng, accuracy) values ('x', 1, 1, 1)$$, 'nem manda', 'row-level security');
+set test.uid = :'a'; set test.client = 'conv'; select ok((select count(*) from messages) = 0, 'assistente não vê localização nas mensagens'); reset test.client;
+select end_trip(current_setting('test.tr')::uuid);
+select pg_temp.recusa($$insert into messages (body, trip_id) values ('x', current_setting('test.tr')::uuid)$$, 'trajeto terminado não se manda', 'row-level security');
+delete from trips; select ok((select count(*) from messages) = 3 and (select count(*) from messages where trip_id is not null) = 0, 'apagar o trajeto mantém a mensagem');
+reset role; delete from messages; delete from notifications;

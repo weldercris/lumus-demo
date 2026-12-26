@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCheck, Clock, Mic, SendHorizontal, Trash2 } from 'lucide-react';
+import { CheckCheck, Clock, MapPin, Mic, SendHorizontal, Trash2 } from 'lucide-react';
 import AudioPlayer from '../components/AudioPlayer.jsx';
 import AudioRecorder from '../components/AudioRecorder.jsx';
 import Avatar from '../components/Avatar.jsx';
+import { LocationCard, LocationView, ShareLocation, TripCard } from '../components/ChatLocation.jsx';
 import { useConfirm } from '../components/Confirm.jsx';
+import Navigation from '../components/Navigation.jsx';
 import ScheduleForm from '../components/ScheduleForm.jsx';
 import ScheduledList, { useScheduled } from '../components/ScheduledList.jsx';
 import { api } from '../lib/api.js';
@@ -48,6 +50,7 @@ function Conversa({ peer, tabs }) {
   const [fail, setFail] = useState('');
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [local, setLocal] = useState(null); // { share } escolhe o que enviar, { view } abre a localização recebida, { route } a rota até ela
   const box = useRef(null);
   const field = useRef(null);
   const atEnd = useRef(true);
@@ -118,6 +121,8 @@ function Conversa({ peer, tabs }) {
               <Bubble className={`bubble${mine ? ' mine' : ''}`}>
                 {picked && <input type="checkbox" aria-label={`Marcar: ${m.body.slice(0, 60)}`} checked={picked.includes(m.id)} onChange={() => pick(m.id)} />}
                 {m.audio_path && !picked ? <AudioPlayer load={() => audioUrl(m.audio_path, api.getAudio)} seconds={m.audio_seconds} label={`áudio de ${mine ? 'você' : peer.name}`} />
+                : m.lat != null && !picked ? <LocationCard onOpen={() => setLocal({ view: m })} />
+                : m.trip_id && !picked ? <TripCard message={m} />
                 /* Na seleção, tocar marca a mensagem em vez de abrir o link */
                 : <p>{picked ? m.body : splitLinks(m.body).map((p, i) => (p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : p.text))}</p>}
                 <small>{new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{mine && m.read_at && <> · lida <CheckCheck aria-hidden size={14} /></>}</small>
@@ -139,11 +144,15 @@ function Conversa({ peer, tabs }) {
       ) : recording ? <AudioRecorder onSend={submitAudio} onClose={() => setRecording(false)} onError={setFail} /> : <form onSubmit={submit}>
         <textarea ref={field} rows="1" aria-label="Mensagem" placeholder="Mensagem" maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
         {!user.guest_of && peer && <button type="button" className="btn ghost" aria-label="Agendar mensagem" title="Agendar mensagem" onClick={() => setPlan({})}><Clock aria-hidden size={20} /></button>}
+        {!user.guest_of && peer && peer === partner && !text.trim() && <button type="button" className="btn ghost" aria-label="Enviar localização ou rota" title="Enviar localização ou rota" onClick={() => { setFail(''); setLocal({ share: true }); }}><MapPin aria-hidden size={20} /></button>}
         {/* Some quando há texto, para dar espaço; Enviar não muda de lugar */}
         {peer && !text.trim() && canRecord() && <button type="button" className="btn ghost" aria-label="Gravar áudio" title="Gravar áudio" onClick={() => { setFail(''); setRecording(true); }}><Mic aria-hidden size={20} /></button>}
         <button className="btn" aria-label="Enviar" disabled={busy || !text.trim()}><SendHorizontal aria-hidden size={20} /></button>
       </form>}
     </div>
+    {local?.share && <ShareLocation peer={peer} onClose={() => setLocal(null)} onSent={() => { atEnd.current = true; }} onError={setFail} />}
+    {local?.view && <LocationView message={local.view} name={local.view.sender_id === user.id ? '' : peer.name} onClose={() => setLocal(null)} onRoute={local.view.sender_id === user.id ? undefined : (route) => setLocal({ route })} />}
+    {local?.route && <Navigation dest={local.route} onClose={() => setLocal(null)} />}
     {plan && <ScheduleForm row={plan.row} peer={peer} text={text} onClose={() => setPlan(null)} onSaved={async () => { if (!plan.row) setText(''); setPlan(null); await later.reload(); }} />}
     </>
   );

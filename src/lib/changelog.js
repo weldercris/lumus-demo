@@ -1,5 +1,10 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.20', date: '2026-12-25', title: 'Endereço novo, localização e rota nas mensagens', items: [
+    'Em Mensagens, toque no alfinete para mandar a sua localização ou uma rota, sem sair da conversa. Na rota, escolha o destino e o trajeto já começa, com um cartão para acompanhar ao vivo.',
+    'O Lumus tem um endereço novo. Quem abre o endereço antigo é levado ao novo.',
+    'Na primeira vez, entre de novo com telefone e PIN e libere os avisos, o microfone e a localização. No celular, apague o ícone antigo e adicione o Lumus de novo à tela inicial.',
+  ] },
   { version: '2.19', date: '2026-12-25', title: 'Áudios, mensagens agendadas e Automações', items: [
     'Mande áudios: em Mensagens, toque no microfone, grave até 5 minutos e envie. Dá para ouvir antes. Só vocês dois ouvem, e apagar a mensagem apaga o áudio também.',
     'Agende mensagens: em Mensagens, toque no relógio e escolha o dia e o horário. Sai sozinha, mesmo com o Lumus fechado, e só você vê até a hora de enviar.',

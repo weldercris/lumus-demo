@@ -5,7 +5,9 @@ import { NO_ADDRESS, PointPicker } from './PlaceForm.jsx';
 
 const LAST = 'lumus-veiculo';
 
-export default function TripForm({ places, partner, onClose, onStarted }) {
+// chat: aberto pela conversa, o trajeto também vira mensagem
+export default function TripForm({ places, partner, chat = false, onClose, onStarted }) {
+  const title = chat ? `Enviar rota para ${partner?.name || 'a outra pessoa'}` : 'Compartilhar trajeto';
   const { start } = useLocationShare();
   const [dest, setDest] = useState(places[0]?.id || 'mapa');
   const [name, setName] = useState('');
@@ -22,13 +24,13 @@ export default function TripForm({ places, partner, onClose, onStarted }) {
     const target = dest === 'mapa' ? point && { name: name.trim() || (address.street.trim() && addressText({ street: address.street.trim(), number: address.number.trim() }).slice(0, 40).trim()) || 'Destino no mapa', radius: 150, ...point } : places.find((p) => p.id === dest);
     if (!target) return setError('Escolha o destino no mapa.');
     setBusy(true); setError('');
-    try { await start(target, vehicle); localStorage.setItem(LAST, vehicle); onStarted(); } catch (err) { setError(err.message); setBusy(false); }
+    try { const id = await start(target, vehicle); localStorage.setItem(LAST, vehicle); onStarted(id, target.name); } catch (err) { setError(err.message); setBusy(false); }
     return undefined;
   };
   return (
-    <dialog ref={ref} onClose={onClose} aria-label="Compartilhar trajeto">
+    <dialog ref={ref} onClose={onClose} aria-label={title}>
       <form onSubmit={submit}>
-        <h2>Compartilhar trajeto</h2>
+        <h2>{title}</h2>
         <fieldset disabled={busy}>
           <label><span>Para onde</span>
             <select value={dest} onChange={(e) => { setDest(e.target.value); setSearching(false); }}>{places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="mapa">Escolher no mapa</option></select></label>
@@ -41,7 +43,7 @@ export default function TripForm({ places, partner, onClose, onStarted }) {
         </fieldset>
         <p className="muted">{partner?.name || 'A outra pessoa'} recebe um aviso e acompanha no mapa. Deixe o Lumus aberto na tela: com outro app na frente ou a tela apagada, o envio pausa e continua quando você voltar.</p>
         {error && <p role="alert" className="error">{error}</p>}
-        <div className="actions"><button type="button" className="btn ghost" onClick={onClose}>Cancelar</button><button className="btn" disabled={busy || searching}>{busy ? 'Localizando…' : 'Compartilhar'}</button></div>
+        <div className="actions"><button type="button" className="btn ghost" onClick={onClose}>Cancelar</button><button className="btn" disabled={busy || searching}>{busy ? 'Localizando…' : chat ? 'Iniciar e enviar' : 'Compartilhar'}</button></div>
       </form>
     </dialog>
   );

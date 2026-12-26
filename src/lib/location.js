@@ -130,6 +130,7 @@ export function useLocationState(userId) {
     const id = await api.rpc('start_trip', { p_name: dest.name, p_lat: dest.lat, p_lng: dest.lng, p_radius: dest.radius, p_vehicle: vehicle, p_from_lat: c.latitude, p_from_lng: c.longitude, p_accuracy: c.accuracy });
     hold(id);
     await refresh();
+    return id;
   };
   // Trazer o trajeto para este aparelho, por exemplo se foi aberto em outro
   const resume = async () => { const p = await locate(); hold(mine.id); await send(p, mine.id); await refresh(); };
@@ -140,5 +141,5 @@ export function useLocationState(userId) {
     localStorage.setItem(AUTO, on ? '1' : '0');
     setAuto(on);
   };
-  return { trips, error, problem, active, mine, sharing, auto, start, resume, end, remove, toggleAuto, checkPlaces };
+  return { trips, refresh, error, problem, active, mine, sharing, auto, start, resume, end, remove, toggleAuto, checkPlaces };
 }

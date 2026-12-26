@@ -1,6 +1,6 @@
 // Nunca registre o corpo do pedido, o PIN ou o código em log.
 // deno-lint-ignore-file no-explicit-any
-const ORIGINS = ['https://seu-app.vercel.app', 'http://localhost:5173'];
+const ORIGINS = ['https://seu-app-novo.vercel.app', 'https://seu-app.vercel.app', 'http://localhost:5173'];
 
 const WRONG = 'Telefone ou PIN incorreto. Depois de 5 erros a entrada fica bloqueada por 15 minutos, depois 1 hora, depois 24 horas.';
 const CHANGE: Record<string, string> = {

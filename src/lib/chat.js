@@ -81,6 +81,8 @@ export function useChatState(userId) {
     keepAudio(audio_path, blob);
     setMessages((old) => merge(old, [row]));
   };
+  // extra: { lat, lng, accuracy } ou { trip_id }
+  const sendPlace = async (body, extra, to) => { const row = await api.insert('messages', { body, recipient_id: to, ...extra, ...(isDemo && { sender_id: userId }) }); setMessages((old) => merge(old, [row])); };
   const older = async () => { const rows = await fetchPage(messages[0].created_at); setMore(rows.length === PAGE); setMessages((old) => merge(old, rows)); };
   const remove = async (rows) => { await removeRows(rows); const ids = new Set(rows.map((m) => m.id)); setMessages((old) => old?.filter((m) => !ids.has(m.id))); };
   // A conversa inteira, também o que ainda não foi carregado na tela
@@ -106,5 +108,5 @@ export function useChatState(userId) {
 
   const unreadFrom = (id) => (messages || []).filter((m) => m.sender_id === id && !m.read_at).length;
   const unread = (messages || []).filter((m) => m.sender_id !== userId && !m.read_at).length;
-  return { messages, more, error, unread, unreadFrom, send, sendAudio, older, markRead, remove, clear, count };
+  return { messages, more, error, unread, unreadFrom, send, sendAudio, sendPlace, older, markRead, remove, clear, count };
 }

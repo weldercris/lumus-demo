@@ -14,8 +14,8 @@ verify_jwt = false   # a própria função confere o token e responde a descober
 
 [auth]
 enable_signup = false   # só entram os dois usuários criados no painel
-site_url = "https://seu-app.vercel.app"
-additional_redirect_urls = ["https://seu-app.vercel.app", "http://localhost:5173"]
+site_url = "https://seu-app-novo.vercel.app"
+additional_redirect_urls = ["https://seu-app-novo.vercel.app", "https://seu-app.vercel.app", "http://localhost:5173"]
 
 # Login dos assistentes de IA (MCP). A tela fica em src/pages/Autorizar.jsx
 [auth.oauth_server]
