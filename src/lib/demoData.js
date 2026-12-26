@@ -1,6 +1,7 @@
 // Dados de exemplo da demonstração. Tudo inventado; as datas são contadas a partir de hoje
 import { AREAS } from './entities.js';
 import { DEBT_KINDS, END, FIFTH, LATE, START } from './finance.js';
+import { nextAt } from './schedule.js';
 import { today } from './scope.js';
 
 export const DEMO_USERS = [{ id: 'u1', name: 'Ana' }, { id: 'u2', name: 'Leo' }];
@@ -115,6 +116,7 @@ export function seed() {
     place_rules: [row({ place_id: museum.id, event: 'arrive', message: 'Cheguei no museu!', days: [1, 2, 3, 4, 5], from_time: null, to_time: null, active: true, last_fired_at: null })],
     trips: [past('u1', 'Museu', SPOTS.masp, 'onibus', 1, 28), past('u2', 'Parque', SPOTS.parque, 'carro', 2, 19), past('u1', 'Praça da República', SPOTS.republica, 'ape', 4, 41, 'ended')],
     messages: [say('u2', 2 * DAY, 'Vi uma pousada bem perto da praia'), say('u1', 2 * DAY - 4, 'Manda o link! Já marquei as férias na agenda'), say('u2', 2 * DAY - 6, 'Coloquei em Viagem, na parte de Reservas'), say('u1', 5 * HOUR, 'Comprei os ingressos do cinema'), say('u2', 5 * HOUR - 3, 'Boa! Eu levo a pipoca'), say('u2', 9, 'Saindo agora, dá para acompanhar no mapa', false), say('u2', 8, 'Compra café na volta?', false)],
+    scheduled_messages: [row({ recipient_id: 'u2', body: 'Bom dia! Já tomou água hoje?', days: [1, 2, 3, 4, 5], send_at: nextAt([1, 2, 3, 4, 5], '08:00'), active: true }), row({ recipient_id: 'u2', body: 'Não esquece do jantar, reservei a mesa da janela', days: null, send_at: new Date(at(1, '12:00')).toISOString(), active: true })],
     notifications: [notice('u1', 8, 'Leo está a caminho', 'Destino: Parque. Toque para acompanhar.', '/localizacao'), notice('u1', 3 * HOUR, 'Agenda', 'Jantar a dois: amanhã, 20:00.', '/agenda'), notice('u1', DAY, 'Tarefa concluída', 'Leo concluiu: Limpar a geladeira', '/casa', true), notice('u2', 4 * HOUR, 'Agenda', 'Jantar a dois: amanhã, 20:00.', '/agenda')],
     assistants: [{ user_id: 'u1', client_id: 'c1', demo_name: 'Claude', label: '', all_areas: true, health: false, can_write: true, calendar: true, calendar_delete: false, created_at: ago(9 * DAY) }, { user_id: 'u1', client_id: 'c2', demo_name: 'Muse', label: '', all_areas: false, health: false, can_write: false, calendar: false, calendar_delete: false, created_at: ago(5 * DAY) }],
     assistant_access: [{ id: crypto.randomUUID(), user_id: 'u1', client_id: 'c2', area: 'leituras', topic_id: null, can_write: false, created_at: ago(5 * DAY) }],

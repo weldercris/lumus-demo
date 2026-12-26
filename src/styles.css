@@ -216,7 +216,7 @@ dialog.confirm h2 { margin: 0; overflow-wrap: anywhere; }
 .chat-day { align-self: center; padding: 2px 12px; margin: 6px 0; border-radius: 10px; background: var(--bg); color: var(--muted); font-size: .85rem; }
 .bubble { align-self: flex-start; max-width: 80%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--bg); overflow-wrap: anywhere; }
 label.bubble { display: block; position: relative; padding-left: 46px; font-weight: inherit; cursor: pointer; }
-.bubble input { position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; margin: 0; accent-color: var(--lime); }
+.bubble > input { position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; margin: 0; accent-color: var(--lime); }
 .bubble p { white-space: pre-wrap; }
 .bubble a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .bubble.mine a:focus-visible { outline-color: var(--lime); }
@@ -224,6 +224,27 @@ label.bubble { display: block; position: relative; padding-left: 46px; font-weig
 .bubble small { display: block; text-align: right; }
 .bubble.mine small { color: #D9D6EE; }
 .bubble small svg { vertical-align: -2px; color: var(--lime); }
+.audio { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 260px; max-width: 100%; }
+.audio button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: #fff; cursor: pointer; }
+.audio input { flex: 1; min-width: 0; width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--ink); }
+.audio span { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+.audio em { flex-basis: 100%; font-style: normal; font-size: .9rem; }
+.bubble.mine .audio button { background: var(--lime); color: var(--ink); }
+.bubble.mine .audio input { accent-color: var(--lime); }
+.bubble.mine .audio :focus-visible { outline-color: var(--lime); }
+.chat-rec { display: flex; align-items: center; gap: 8px; }
+.chat-rec > .btn { flex: none; width: 52px; padding: 0; }
+.chat-rec > p { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.chat-rec strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.chat-rec i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+.chat-rec i.on { background: #C62828; animation: gravando 1.2s ease-in-out infinite; }
+.chat-rec .audio { flex: 1; min-width: 0; width: auto; }
+@keyframes gravando { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .chat-rec i.on { animation: none; } }
+.chat-later { border-radius: 14px; background: #fff; }
+.chat-later summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.chat-later summary::-webkit-details-marker { display: none; }
+.chat-later .list { max-height: 34dvh; overflow-y: auto; padding: 0 8px 8px; }
 .chat form { display: flex; gap: 8px; align-items: flex-end; }
 .chat textarea { flex: 1; resize: none; max-height: 140px; }
 .chat form .btn { flex: none; width: 52px; padding: 0; }

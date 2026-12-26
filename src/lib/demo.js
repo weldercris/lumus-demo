@@ -4,11 +4,12 @@ import ROUTE from './demoRoute.json';
 import { AREAS } from './entities.js';
 import { decimal, itemTotal } from './finance.js';
 import { findRoute } from './route.js';
+import { hourOf, nextAt } from './schedule.js';
 import { today } from './scope.js';
 
 const KEY = 'lumus-demo';
 const WHO = 'lumus-demo-pessoa';
-const VERSION = 1; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
+const VERSION = 2; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const now = () => new Date().toISOString();
 const fail = (message, code) => { throw Object.assign(new Error(message), { code }); };
@@ -21,6 +22,7 @@ function open() {
   try { state = JSON.parse(read(KEY)); } catch { state = null; }
   // As datas dos exemplos partem de hoje. Quem já mudou algo fica com o que tem
   if (!state?.db || (!state.touched && (state.day !== today() || state.version !== VERSION))) state = { version: VERSION, day: today(), touched: false, db: seed() };
+  state.db.messages = t('messages').filter((m) => !m.audio_path); // o arquivo só vale até recarregar
   leoLeaves();
   store();
 }
@@ -36,7 +38,7 @@ const nameOf = (id) => t('profiles').find((p) => p.id === id)?.name;
 
 // Quem vê o quê (com banco, isto é regra dele)
 const BY_USER = ['preferences', 'telegram_links', 'push_subscriptions', 'notifications', 'assistants', 'assistant_access', 'assistant_log', 'active_tabs'];
-const BY_OWNER = ['office_agents', 'office_tasks', 'place_rules'];
+const BY_OWNER = ['office_agents', 'office_tasks', 'place_rules', 'scheduled_messages'];
 const visible = (table, r, me) => (BY_USER.includes(table) ? r.user_id === me : BY_OWNER.includes(table) ? r.owner_id === me : r.owner_id === me || r.visibility !== 'private');
 
 const plus = (date, step) => { const d = new Date(`${date}T12:00:00`); const day = d.getDate(); if (step === 'daily') d.setDate(day + 1); else if (step === 'weekly') d.setDate(day + 7); else { d.setMonth(d.getMonth() + (step === 'yearly' ? 12 : 1)); if (d.getDate() !== day) d.setDate(0); } return d.toLocaleDateString('sv'); };
@@ -230,10 +232,21 @@ function answer(m) {
   }, 2500);
 }
 
+// No lugar do cron: sai quando a tela consulta e a hora já chegou
+function sendScheduled() {
+  const due = t('scheduled_messages').filter((r) => r.active && r.send_at <= now()).sort((a, b) => a.send_at.localeCompare(b.send_at));
+  due.forEach((r) => {
+    const m = { id: crypto.randomUUID(), sender_id: r.owner_id, recipient_id: r.recipient_id, body: r.body, created_at: now(), read_at: null };
+    t('messages').unshift(m); answer(m);
+    if (r.days) r.send_at = nextAt(r.days, hourOf(r.send_at)); else state.db.scheduled_messages = t('scheduled_messages').filter((x) => x !== r);
+  });
+  if (due.length) save();
+}
+
 const files = new Map(); // anexos valem até recarregar a página
 const DEFAULTS = {
   chores: { recurrence: 'none', done: false }, topic_items: { done: false }, tasks: { done: false }, shopping_items: { done: false }, workouts: { done: false }, goals: { progress: 0 }, pdi_actions: { progress: 0 },
-  bills: { recurrence: 'none', paid: false }, events: { google_id: null, cancelled_at: null }, place_rules: { active: true, last_fired_at: null }, messages: { read_at: null },
+  bills: { recurrence: 'none', paid: false }, events: { google_id: null, cancelled_at: null }, place_rules: { active: true, last_fired_at: null }, messages: { read_at: null }, scheduled_messages: { active: true, days: null },
   office_agents: { client_id: null, can_delegate: false, needs_approval: false }, office_tasks: { status: 'fila', urgent: false, by_agent: false, from_agent: null, note: null, answer: null },
   debts: { status: 'Em aberto', shopping: null }, debt_items: { done: false },
 };
@@ -254,6 +267,7 @@ function change(table, r, patch) {
   Object.assign(r, copy(patch), { updated_at: now() });
   if (FINANCE.includes(table)) { stamp(money(r)); if (r.shopping) sumList(r.id); }
   if (table === 'debt_items') { item(r); sumList(r.debt_id); }
+  if (table === 'scheduled_messages' && r.days) r.send_at = nextAt(r.days, hourOf(r.send_at));
   if (r.done && 'doing' in r) r.doing = false;
   if (table === 'chores' && r.done && !was.done) {
     if (r.visibility === 'couple') DEMO_USERS.forEach((u) => notify(u.id, 'Tarefa concluída', `${nameOf(demoUser())} concluiu: ${r.title}`, '/casa'));
@@ -267,6 +281,7 @@ const CHILDREN = { debts: ['debt_items', 'debt_id'], places: ['place_rules', 'pl
 export const demoApi = {
   list: async (table, [col, asc] = ['created_at', false]) => {
     if (table === 'trips') advance();
+    if (table === 'messages' || table === 'scheduled_messages') sendScheduled();
     const me = demoUser();
     const order = (a, b) => { const [x, y] = [a[col], b[col]]; if (x == null || y == null) return (x == null) - (y == null); return x < y ? -1 : x > y ? 1 : 0; };
     return t(table).filter((r) => visible(table, r, me)).map(({ path: _, ...r }) => copy(r)).sort((a, b) => (asc ? order(a, b) : order(b, a)));
@@ -295,6 +310,10 @@ export const demoApi = {
   upload: async (_user, file) => { const path = `${crypto.randomUUID()}-${file.name}`; files.set(path, file); return path; },
   download: async (path) => files.get(path) || new Blob(['Arquivo de exemplo'], { type: 'text/plain;charset=utf-8' }),
   removeFiles: async (paths) => { paths.forEach((p) => files.delete(p)); },
+  putAudio: async (path, blob) => { files.set(path, blob); },
+  getAudio: async (path) => files.get(path) || fail('Este áudio não está mais aqui.'),
+  removeAudio: async (paths) => { paths.forEach((p) => files.delete(p)); },
+  clearAudio: async () => {},
   fileUrl: async (path) => URL.createObjectURL(await demoApi.download(path)),
 };
 

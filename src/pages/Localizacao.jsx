@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { MapPin, Navigation as Arrow, Pencil, Play, Plus, Route as RouteIcon, Trash2 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { MapPin, Navigation as Arrow, Pencil, Play, Plus, Route as RouteIcon, Trash2, Zap } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { LOST_AFTER, VEHICLES, fmtMeters, fmtSpan, meters, useLocationShare } from '../lib/location.js';
 import { useSession } from '../session.js';
@@ -11,7 +11,6 @@ import Avatar from '../components/Avatar.jsx';
 import Map from '../components/Map.jsx';
 import Navigation from '../components/Navigation.jsx';
 import PlaceForm from '../components/PlaceForm.jsx';
-import RuleForm, { DAYS } from '../components/RuleForm.jsx';
 import TripForm from '../components/TripForm.jsx';
 
 const hour = (s) => new Date(s).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -70,12 +69,11 @@ function LiveTrip({ trip, onRoute }) {
 
 export default function Localizacao() {
   const { user, people, partner } = useSession();
-  const { trips, error, active, mine, auto, toggleAuto, checkPlaces, remove } = useLocationShare();
+  const { trips, error, active, mine, auto, checkPlaces, remove } = useLocationShare();
   const places = useRows('places', ['name', true]);
-  const rules = useRows('place_rules', ['created_at', true]);
   const [params, setParams] = useSearchParams();
   const [route, setRoute] = useState(null); // destino da rota aberta
-  const [form, setForm] = useState(null); // { kind: 'trip' | 'place' | 'rule', row }
+  const [form, setForm] = useState(null); // { kind: 'trip' | 'place', row }
   const [fail, setFail] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, confirmModal] = useConfirm();
@@ -87,15 +85,14 @@ export default function Localizacao() {
   const run = async (fn) => { setBusy(true); setFail(''); try { await fn(); } catch (e) { setFail(e.message); } setBusy(false); };
   const saved = async () => {
     setForm(null);
-    await Promise.all([places.reload(), rules.reload()]);
+    await places.reload();
     if (auto) checkPlaces().catch(() => {}); // já registra se a pessoa está dentro ou fora
   };
-  const when = (r) => [r.days.length === 7 ? 'todo dia' : r.days.map((d) => DAYS[d]).join(', '), r.from_time && `das ${r.from_time.slice(0, 5)} às ${r.to_time.slice(0, 5)}`].filter(Boolean).join(', ');
 
   return (
     <>
       <div className="banner" style={{ background: '#2B44B8' }}><div><h1>Localização</h1><p>Rotas, trajetos ao vivo e avisos de chegada, só entre vocês dois</p></div><MapPin aria-hidden size={40} /></div>
-      {(error || places.error || rules.error || fail) && <p role="alert" className="error">{error || places.error || rules.error || fail}</p>}
+      {(error || places.error || fail) && <p role="alert" className="error">{error || places.error || fail}</p>}
       {opened && <section className="panel" role="status"><h2>{who(opened)} · {opened.dest_name}</h2><p>{result(opened)}</p><button className="btn ghost" onClick={() => setParams({}, { replace: true })}>Entendi</button></section>}
       {!trips && !error && <p className="muted">Carregando…</p>}
       {active.map((t) => <LiveTrip key={t.id} trip={t} onRoute={setRoute} />)}
@@ -111,21 +108,7 @@ export default function Localizacao() {
         <button className="add" onClick={() => setForm({ kind: 'place' })}><Plus aria-hidden size={18} /> Novo lugar</button>
       </section>
 
-      <section>
-        <h2>Automações</h2>
-        <p className="muted">Quando você chega ou sai de um lugar, o Lumus manda a sua mensagem para {partner?.name || 'a outra pessoa'}. Ele confere enquanto está aberto na tela e assim que você abre.</p>
-        <label className="switch"><span>Usar a localização deste aparelho</span><input type="checkbox" checked={auto} disabled={busy} onChange={(e) => { const on = e.target.checked; run(() => toggleAuto(on)); }} /></label>
-        <small>Ligue só no celular que anda com você.</small>
-        <ul className="list">{(rules.rows || []).map((r) => {
-          const p = list.find((x) => x.id === r.place_id);
-          return (
-            <li key={r.id}><input type="checkbox" aria-label={`Automação ligada: ${r.message}`} checked={r.active} disabled={busy} onChange={(e) => { const on = e.target.checked; run(async () => { await api.update('place_rules', r.id, { active: on }); await rules.reload(); }); }} />
-              <button className="row" onClick={() => setForm({ kind: 'rule', row: r })}><strong>{r.event === 'arrive' ? 'Ao chegar em' : 'Ao sair de'} {p?.name || 'lugar'}</strong><small>“{r.message}” · {when(r)}</small></button></li>
-          );
-        })}</ul>
-        {list.length ? <button className="add" onClick={() => setForm({ kind: 'rule' })}><Plus aria-hidden size={18} /> Nova automação</button> : <p className="muted">Salve um lugar primeiro.</p>}
-        {!auto && rules.rows?.some((r) => r.active) && <p className="notice">As automações estão paradas neste aparelho. Ligue a localização acima.</p>}
-      </section>
+      <Link to="/automacoes" className="btn ghost"><Zap aria-hidden size={18} /> Automações ao chegar ou sair</Link>
 
       {past.length > 0 && <section>
         <h2>Últimos trajetos</h2>
@@ -138,7 +121,6 @@ export default function Localizacao() {
       {route && <Navigation dest={route} onClose={() => setRoute(null)} />}
       {form?.kind === 'trip' && <TripForm places={list} partner={partner} onClose={() => setForm(null)} onStarted={() => { setForm(null); setParams({}, { replace: true }); }} />}
       {form?.kind === 'place' && <PlaceForm place={form.row} canDelete={form.row?.owner_id === user.id} onClose={() => setForm(null)} onSaved={saved} />}
-      {form?.kind === 'rule' && <RuleForm rule={form.row} places={list} user={user} partner={partner} onClose={() => setForm(null)} onSaved={saved} />}
       {confirmModal}
     </>
   );

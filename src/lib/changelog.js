@@ -1,5 +1,10 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.19', date: '2026-12-25', title: 'Áudios, mensagens agendadas e Automações', items: [
+    'Mande áudios: em Mensagens, toque no microfone, grave até 5 minutos e envie. Dá para ouvir antes. Só vocês dois ouvem, e apagar a mensagem apaga o áudio também.',
+    'Agende mensagens: em Mensagens, toque no relógio e escolha o dia e o horário. Sai sozinha, mesmo com o Lumus fechado, e só você vê até a hora de enviar.',
+    'Automações agora têm tela própria, fora de Localização. Além das mensagens ao chegar ou sair de um lugar, dá para repetir uma mensagem por horário, nos dias que você escolher.',
+  ] },
   { version: '2.18', date: '2026-12-25', title: 'Foto de perfil e janelas mais práticas', items: [
     'Coloque sua foto em Ajustes, em Você. Ela aparece nas mensagens, nos trajetos, no mapa e no menu, só para vocês dois.',
     'Em Localização, o resumo dos últimos trajetos agora some depois de 15 dias, em vez de 30.',

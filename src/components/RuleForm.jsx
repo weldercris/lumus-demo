@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { DAYS } from '../lib/schedule.js';
 import { useConfirm } from './Confirm.jsx';
 
-export const DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const suggest = (event, place, name) => `${name} ${event === 'arrive' ? 'chegou em' : 'saiu de'} ${place?.name || ''}`;
 
 export default function RuleForm({ rule, places, user, partner, onClose, onSaved }) {

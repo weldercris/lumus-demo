@@ -153,6 +153,12 @@ if (psql("select to_regclass('public.avatars') is null") === 't') {
 if (psql("select to_regprocedure('public.assistant_edit(text,uuid,jsonb)') is null") === 't') {
   psql(`${readFileSync('supabase/migrations/029_assistant_edit.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
 }
+if (psql("select to_regclass('public.scheduled_messages') is null") === 't') {
+  psql(`${readFileSync('supabase/migrations/030_scheduled_messages.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
+if (psql("select not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'messages' and column_name = 'audio_path')") === 't') {
+  psql(`${readFileSync('supabase/migrations/031_audio_messages.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
 // PIN de exemplo para quem ainda não tem, conferido como na função login (o segredo local é o LOCAL_JWT_SECRET)
 const pins = { a: ['+5511900000001', '4826'], b: ['+5511900000002', '5937'] };
 for (const [k, [phone, pin]] of Object.entries(pins)) {
@@ -167,6 +173,8 @@ await ready('rest', 'http://127.0.0.1:54332/');
 const server = await createServer({ configFile: 'local/vite.config.js' });
 await server.listen();
 server.printUrls();
+// No lugar do cron de um minuto
+setInterval(() => psql('select public.send_scheduled()'), 60000);
 console.log(`
   Entre com   (11) 90000-0001, PIN 4826 (Leo)  ou  (11) 90000-0002, PIN 5937 (Ana)
 `);

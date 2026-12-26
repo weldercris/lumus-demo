@@ -94,6 +94,7 @@ export default function Hoje() {
     { to: '/agenda', label: 'Agenda', icon: 'agenda', info: count(events, 'evento na semana', 'eventos na semana', 'Semana livre') },
     { to: '/mensagens', label: 'Mensagens', icon: 'mensagens', info: count(chat, 'não lida', 'não lidas', 'Nenhuma nova'), alert: chat > 0 },
     { to: '/localizacao', label: 'Localização', icon: 'localizacao', info: 'Trajetos e lugares' },
+    { to: '/automacoes', label: 'Automações', icon: 'automacoes', info: 'Mensagens automáticas' },
     { to: '/avisos', label: 'Avisos', icon: 'avisos', info: count(unread.length, 'novo', 'novos', 'Nenhum novo'), alert: unread.length > 0 },
   ];
   const mine = shownAreas(areas).map((a) => ({ to: areaHref(a.id), label: a.name, icon: a.icon, color: a.color, info: areaInfo(a), className: a.mobile ? 'area' : 'area only-desktop' }));

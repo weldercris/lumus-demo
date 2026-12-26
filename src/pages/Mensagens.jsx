@@ -1,10 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCheck, SendHorizontal, Trash2 } from 'lucide-react';
+import { CheckCheck, Clock, Mic, SendHorizontal, Trash2 } from 'lucide-react';
+import AudioPlayer from '../components/AudioPlayer.jsx';
+import AudioRecorder from '../components/AudioRecorder.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { useConfirm } from '../components/Confirm.jsx';
+import ScheduleForm from '../components/ScheduleForm.jsx';
+import ScheduledList, { useScheduled } from '../components/ScheduledList.jsx';
+import { api } from '../lib/api.js';
+import { audioUrl, canRecord } from '../lib/audio.js';
 import { useChat } from '../lib/chat.js';
 import { splitLinks } from '../lib/links.js';
+import { whenText } from '../lib/schedule.js';
 import { today } from '../lib/scope.js';
 import { useSession } from '../session.js';
 
@@ -31,7 +38,7 @@ export default function Mensagens() {
 
 function Conversa({ peer, tabs }) {
   const { user, partner, pin } = useSession();
-  const { messages: all, more, error, unreadFrom, send, older, markRead, remove } = useChat();
+  const { messages: all, more, error, unreadFrom, send, sendAudio, older, markRead, remove } = useChat();
   const [confirm, confirmModal] = useConfirm();
   const [picked, setPicked] = useState(null); // ids marcados para apagar; null fora da seleção
   const messages = all?.filter((m) => m.sender_id === peer?.id || m.recipient_id === peer?.id);
@@ -40,10 +47,15 @@ function Conversa({ peer, tabs }) {
   const [text, setText] = useState('');
   const [fail, setFail] = useState('');
   const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
   const box = useRef(null);
   const field = useRef(null);
   const atEnd = useRef(true);
   const last = messages?.at(-1)?.id;
+  const later = useScheduled();
+  const waiting = (later.rows || []).filter((r) => r.recipient_id === peer?.id);
+  const [plan, setPlan] = useState(null); // {} agenda uma nova; { row } abre a que já existe
+  useEffect(() => { later.reload(); }, [last, later.reload]); // a que acabou de chegar pode ser uma agendada
 
   // Só conta como lida com a conversa à vista
   useEffect(() => {
@@ -54,7 +66,7 @@ function Conversa({ peer, tabs }) {
   }, [unread, markRead, peer]);
   // Mensagem nova desce a conversa, menos se a pessoa estiver relendo as antigas
   useLayoutEffect(() => { if (atEnd.current && box.current) box.current.scrollTop = box.current.scrollHeight; }, [last]);
-  useLayoutEffect(() => { const f = field.current; if (!f) return; f.style.height = 'auto'; f.style.height = `${Math.min(f.scrollHeight + 2, 140)}px`; }, [text, picked]);
+  useLayoutEffect(() => { const f = field.current; if (!f) return; f.style.height = 'auto'; f.style.height = `${Math.min(f.scrollHeight + 2, 140)}px`; }, [text, picked, recording]);
 
   const submit = async (e) => {
     e?.preventDefault();
@@ -65,6 +77,7 @@ function Conversa({ peer, tabs }) {
     setBusy(false);
     field.current?.focus();
   };
+  const submitAudio = async (blob, seconds) => { atEnd.current = true; await sendAudio(blob, seconds, peer.id); setFail(''); setRecording(false); };
   const loadOlder = async () => {
     const before = box.current.scrollHeight;
     try { await older(); requestAnimationFrame(() => { if (box.current) box.current.scrollTop += box.current.scrollHeight - before; }); } catch (err) { setFail(err.message); }
@@ -84,6 +97,7 @@ function Conversa({ peer, tabs }) {
   const Bubble = picked ? 'label' : 'div';
   let day;
   return (
+    <>
     <div className="chat">
       {tabs}
       <header className="chat-head">{peer && <Avatar person={peer} size={48} />}<div><h1>{peer?.name || 'Mensagens'}</h1><p className="muted">{peer && !ready ? `${peer.name} ainda não entrou no Lumus. As mensagens ficam esperando aqui.` : 'Só vocês dois veem esta conversa.'}</p></div>
@@ -103,8 +117,9 @@ function Conversa({ peer, tabs }) {
               {head}
               <Bubble className={`bubble${mine ? ' mine' : ''}`}>
                 {picked && <input type="checkbox" aria-label={`Marcar: ${m.body.slice(0, 60)}`} checked={picked.includes(m.id)} onChange={() => pick(m.id)} />}
-                {/* Na seleção, tocar marca a mensagem em vez de abrir o link */}
-                <p>{picked ? m.body : splitLinks(m.body).map((p, i) => (p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : p.text))}</p>
+                {m.audio_path && !picked ? <AudioPlayer load={() => audioUrl(m.audio_path, api.getAudio)} seconds={m.audio_seconds} label={`áudio de ${mine ? 'você' : peer.name}`} />
+                /* Na seleção, tocar marca a mensagem em vez de abrir o link */
+                : <p>{picked ? m.body : splitLinks(m.body).map((p, i) => (p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : p.text))}</p>}
                 <small>{new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{mine && m.read_at && <> · lida <CheckCheck aria-hidden size={14} /></>}</small>
               </Bubble>
             </div>
@@ -112,6 +127,8 @@ function Conversa({ peer, tabs }) {
         })}
       </div>
       {(fail || error) && <p role="alert" className="error">{fail || error}</p>}
+      {!picked && waiting.length > 0 && <details className="chat-later"><summary><Clock aria-hidden size={18} /> {waiting.length === 1 ? `1 agendada: ${whenText(waiting[0]).toLowerCase()}` : `${waiting.length} agendadas`}</summary>
+        <ScheduledList rows={waiting} reload={later.reload} onOpen={(row) => setPlan({ row })} onError={setFail} /></details>}
       {confirmModal}
       {picked ? (
         <div className="chat-pick">
@@ -119,10 +136,15 @@ function Conversa({ peer, tabs }) {
           <button type="button" className="btn ghost" onClick={() => setPicked(null)}>Cancelar</button>
           <button type="button" className="btn risk" disabled={busy || !chosen.length} onClick={removePicked}>Apagar</button>
         </div>
-      ) : <form onSubmit={submit}>
-        <textarea ref={field} rows="1" aria-label="Mensagem" placeholder="Escreva uma mensagem" maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
+      ) : recording ? <AudioRecorder onSend={submitAudio} onClose={() => setRecording(false)} onError={setFail} /> : <form onSubmit={submit}>
+        <textarea ref={field} rows="1" aria-label="Mensagem" placeholder="Mensagem" maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
+        {!user.guest_of && peer && <button type="button" className="btn ghost" aria-label="Agendar mensagem" title="Agendar mensagem" onClick={() => setPlan({})}><Clock aria-hidden size={20} /></button>}
+        {/* Some quando há texto, para dar espaço; Enviar não muda de lugar */}
+        {peer && !text.trim() && canRecord() && <button type="button" className="btn ghost" aria-label="Gravar áudio" title="Gravar áudio" onClick={() => { setFail(''); setRecording(true); }}><Mic aria-hidden size={20} /></button>}
         <button className="btn" aria-label="Enviar" disabled={busy || !text.trim()}><SendHorizontal aria-hidden size={20} /></button>
       </form>}
     </div>
+    {plan && <ScheduleForm row={plan.row} peer={peer} text={text} onClose={() => setPlan(null)} onSaved={async () => { if (!plan.row) setText(''); setPlan(null); await later.reload(); }} />}
+    </>
   );
 }

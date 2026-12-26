@@ -856,3 +856,67 @@ set test.uid = :'x'; select ok((select count(*) from avatars) = 0, 'nem quem é 
 set test.uid = :'a'; set test.client = 'conv'; select ok((select count(*) from avatars) = 0, 'nem assistente'); reset test.client;
 delete from avatars; select ok((select count(*) from avatars) = 0, 'remove a própria foto');
 reset role; set role anon; select pg_temp.recusa($$select * from avatars$$, 'visitante não vê fotos', 'permission denied'); reset role;
+
+-- Mensagens agendadas (030)
+delete from messages; delete from notifications;
+set role authenticated; set test.uid = :'a';
+insert into scheduled_messages (body, send_at) values ('surpresa', now() + interval '1 hour');
+insert into scheduled_messages (body, send_at, recipient_id) values ('para o teste', now() + interval '1 hour', :'g');
+insert into scheduled_messages (body, send_at, days) values ('bom dia', '2020-01-01 08:00-03', '{0,1,2,3,4,5,6}'), ('segunda', '2020-01-01 08:00-03', '{1}');
+select ok((select recipient_id = :'b' and sender_id = :'a' from scheduled_messages where body = 'surpresa'), 'agendada sai em nome de quem está logado, para a outra pessoa');
+select ok((select bool_and(send_at > now() and (send_at at time zone 'America/Sao_Paulo')::time = '08:00') and max(send_at) filter (where body = 'bom dia') <= now() + interval '1 day' from scheduled_messages where days is not null), 'repetição guarda o próximo envio, no mesmo horário');
+select ok((select extract(dow from send_at at time zone 'America/Sao_Paulo') = 1 from scheduled_messages where body = 'segunda'), 'e só no dia escolhido');
+select pg_temp.recusa($$insert into scheduled_messages (body, send_at) values ('x', now() - interval '1 hour')$$, 'não agenda no passado', 'ainda não passou');
+select pg_temp.recusa($$insert into scheduled_messages (body, send_at) values ('  ', now() + interval '1 hour')$$, 'agendada vazia não entra', 'check');
+select pg_temp.recusa($$insert into scheduled_messages (body, send_at, days) values ('x', now(), '{7}')$$, 'nem com dia inválido', 'check');
+select pg_temp.recusa(format('insert into scheduled_messages (body, send_at, sender_id) values (%L, now(), %L)', 'x', :'b'), 'ninguém agenda em nome do outro', 'permission denied');
+select pg_temp.recusa($$select send_scheduled()$$, 'o envio é só do sistema', 'permission denied');
+set test.uid = :'b'; select ok((select count(*) from scheduled_messages) = 0, 'quem vai receber não vê antes');
+update scheduled_messages set body = 'hack'; delete from scheduled_messages;
+select pg_temp.recusa(format('insert into scheduled_messages (body, send_at, recipient_id) values (%L, now() + interval %L, %L)', 'x', '1 hour', :'g'), 'nem agenda para o convidado do outro', 'row-level security');
+set test.uid = :'g'; select ok((select count(*) from scheduled_messages) = 0, 'convidado não vê agendadas');
+select pg_temp.recusa($$insert into scheduled_messages (body, send_at) values ('x', now() + interval '1 hour')$$, 'nem agenda', 'row-level security');
+set test.uid = :'x'; select ok((select count(*) from scheduled_messages) = 0, 'nem quem é de fora');
+set test.uid = :'a'; set test.client = 'conv'; select ok((select count(*) from scheduled_messages) = 0, 'nem assistente');
+select pg_temp.recusa($$insert into scheduled_messages (body, send_at) values ('x', now() + interval '1 hour')$$, 'nem assistente agenda', 'row-level security'); reset test.client;
+select ok((select count(*) from scheduled_messages where body <> 'hack') = 4, 'ninguém mudou nem apagou as de quem escreveu');
+reset role; select send_scheduled(); select ok((select count(*) from messages) = 0, 'antes da hora nada sai');
+alter table scheduled_messages disable trigger proximo_envio; update scheduled_messages set send_at = now() - interval '2 minutes' where body = 'surpresa';
+update scheduled_messages set send_at = now() - interval '1 minute' where body = 'bom dia'; update scheduled_messages set send_at = now() - interval '1 minute', active = false where body = 'segunda'; alter table scheduled_messages enable trigger proximo_envio;
+select send_scheduled(); select send_scheduled();
+select ok((select string_agg(body, ',' order by created_at) from messages where sender_id = :'a' and recipient_id = :'b') = 'surpresa,bom dia', 'na hora saem uma vez cada, em ordem; a pausada não sai');
+select ok((select count(*) from notifications where user_id = :'b' and url = '/mensagens') = 2, 'e quem recebe é avisado');
+select ok((select count(*) from scheduled_messages where body = 'surpresa') = 0 and (select send_at > now() from scheduled_messages where body = 'bom dia'), 'a de uma vez some da lista e a repetida fica para o próximo dia');
+set role authenticated; set test.uid = :'a'; update scheduled_messages set body = 'boa tarde', days = '{2}', send_at = '2020-01-01 15:00-03' where body = 'bom dia';
+select ok((select extract(dow from send_at at time zone 'America/Sao_Paulo') = 2 from scheduled_messages where body = 'boa tarde'), 'mudar os dias recalcula o próximo');
+delete from scheduled_messages; select ok((select count(*) from scheduled_messages) = 0, 'quem escreveu apaga');
+reset role; delete from messages; delete from notifications;
+set role anon; select pg_temp.recusa($$select * from scheduled_messages$$, 'visitante não vê agendadas', 'permission denied'); reset role;
+
+-- Áudio nas mensagens (031)
+delete from storage.objects;
+\set f '00000000-0000-0000-0000-0000000000f1'
+set role authenticated; set test.uid = :'a';
+insert into storage.objects values ('chat-audio', :'a' || '/' || :'b' || '/' || :'f' || '.m4a'), ('chat-audio', :'a' || '/' || :'g' || '/' || :'f' || '.webm');
+insert into messages (body, audio_path, audio_seconds) values ('Áudio (0:12)', :'a' || '/' || :'b' || '/' || :'f' || '.m4a', 12);
+select ok((select audio_seconds = 12 and recipient_id = :'b' from messages), 'áudio sai como mensagem');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'chat-audio', :'b' || '/' || :'a' || '/' || :'f' || '.m4a'), 'ninguém guarda áudio em nome do outro', 'row-level security');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'chat-audio', :'a' || '/' || :'x' || '/' || :'f' || '.m4a'), 'nem para quem é de fora', 'row-level security');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'chat-audio', :'a' || '/' || :'b' || '/nota.html'), 'nem outro tipo de arquivo', 'row-level security');
+select pg_temp.recusa(format('insert into messages (body, audio_path, audio_seconds) values (%L, %L, 5)', 'x', :'a' || '/' || :'g' || '/' || :'f' || '.webm'), 'mensagem não aponta para áudio de outra conversa', 'messages_audio');
+select pg_temp.recusa(format('insert into messages (body, audio_path) values (%L, %L)', 'x', :'a' || '/' || :'b' || '/' || :'f' || '.m4a'), 'nem fica sem a duração', 'messages_audio');
+select pg_temp.recusa(format('insert into messages (body, audio_path, audio_seconds) values (%L, %L, 301)', 'x', :'a' || '/' || :'b' || '/' || :'f' || '.m4a'), 'nem passa de 5 minutos', 'messages_audio');
+set test.uid = :'b'; select ok((select count(*) from storage.objects) = 1, 'a outra pessoa ouve o dela, e não o do convidado');
+select ok((select body = 'Áudio (0:12)' from notifications where url = '/mensagens'), 'o aviso diz que é áudio');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'chat-audio', :'b' || '/' || :'g' || '/' || :'f' || '.m4a'), 'nem manda para o convidado do outro', 'row-level security');
+set test.uid = :'g'; select ok((select count(*) from storage.objects) = 1, 'convidado ouve só a própria conversa');
+insert into storage.objects values ('chat-audio', :'g' || '/' || :'a' || '/' || :'f' || '.m4a');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'chat-audio', :'g' || '/' || :'b' || '/' || :'f' || '.m4a'), 'e só manda para quem o criou', 'row-level security');
+delete from storage.objects; select ok((select count(*) from storage.objects) = 2, 'convidado não apaga áudio');
+set test.uid = :'x'; delete from storage.objects; select ok((select count(*) from storage.objects) = 0, 'terceiro não ouve');
+set test.uid = :'a'; set test.client = 'conv'; delete from storage.objects; select ok((select count(*) from storage.objects) = 0, 'assistente não ouve');
+select pg_temp.recusa(format('insert into storage.objects values (%L, %L)', 'chat-audio', :'a' || '/' || :'b' || '/' || :'f' || '.ogg'), 'nem manda áudio', 'row-level security'); reset test.client;
+select ok((select count(*) from storage.objects) = 3, 'ninguém de fora apagou nada');
+set test.uid = :'b'; delete from storage.objects; reset role;
+select ok((select count(*) from storage.objects) = 2, 'quem recebeu também apaga, só da própria conversa');
+delete from storage.objects; delete from messages; delete from notifications;

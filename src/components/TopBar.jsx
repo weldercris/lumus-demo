@@ -60,7 +60,7 @@ export default function TopBar({ areas, unread, notices, guest, photo }) {
           <button type="button" className={inRest ? 'active' : ''} aria-expanded={open} onClick={() => setOpen(!open)}>Mais <Badge count={rest.reduce((n, [to]) => n + countOf(to), 0)} /><ChevronDown aria-hidden size={18} /></button>
           {open && <nav aria-label="Mais áreas">{rest.map(([to, label, icon, color]) => <Item key={to} to={to} label={label} icon={icon} color={color} first={to === areas[0]?.[0] && to !== rest[0][0]} count={countOf(to)} />)}</nav>}
         </div>}
-        <nav className="topbar-account" aria-label="Conta">{!guest && <><Item to="/areas" label="Gerenciar áreas" icon="areas" iconOnly /><Item to="/avisos" label="Avisos" icon="avisos" iconOnly count={notices} unit="não lidos" /></>}<Version guest={guest} /><Item to="/ajustes" label="Ajustes e acessos" icon="ajustes" photo={photo} iconOnly /></nav>
+        <nav className="topbar-account" aria-label="Conta">{!guest && <><Item to="/areas" label="Gerenciar áreas" icon="areas" iconOnly /><Item to="/automacoes" label="Automações" icon="automacoes" iconOnly /><Item to="/avisos" label="Avisos" icon="avisos" iconOnly count={notices} unit="não lidos" /></>}<Version guest={guest} /><Item to="/ajustes" label="Ajustes e acessos" icon="ajustes" photo={photo} iconOnly /></nav>
       </div>
     </header>
   );

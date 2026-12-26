@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, isDemo, supabase } from './api.js';
+import { audioText, extOf, forgetAudio, keepAudio } from './audio.js';
 
 export const ChatContext = createContext(null);
 export const useChat = () => useContext(ChatContext);
@@ -18,6 +19,9 @@ async function fetchPage(before) {
 }
 // Sem PostgREST no modo demonstração, apaga uma a uma
 async function removeRows(rows) {
+  // O arquivo primeiro: se algo falhar, a mensagem continua ali para tentar de novo e nenhum áudio fica esquecido
+  const paths = rows.map((m) => m.audio_path).filter(Boolean);
+  if (paths.length) { await api.removeAudio(paths); forgetAudio(paths); }
   const ids = rows.map((m) => m.id);
   if (isDemo) { for (const id of ids) await api.remove('messages', id); return; }
   for (let i = 0; i < ids.length; i += 100) {
@@ -66,12 +70,24 @@ export function useChatState(userId) {
   }, [refresh]);
 
   const send = async (body, to) => { const row = await api.insert('messages', { body, recipient_id: to, ...(isDemo && { sender_id: userId }) }); setMessages((old) => merge(old, [row])); };
+  const sendAudio = async (blob, seconds, to) => {
+    const audio_path = `${userId}/${to}/${crypto.randomUUID()}.${extOf(blob.type)}`;
+    await api.putAudio(audio_path, blob);
+    let row;
+    try { row = await api.insert('messages', { body: audioText(seconds), recipient_id: to, audio_path, audio_seconds: seconds, ...(isDemo && { sender_id: userId }) }); } catch (e) {
+      if (e.code) await api.removeAudio([audio_path]).catch(() => {}); // recusada pelo banco. Sem resposta, a mensagem pode ter entrado: não apaga
+      throw e;
+    }
+    keepAudio(audio_path, blob);
+    setMessages((old) => merge(old, [row]));
+  };
   const older = async () => { const rows = await fetchPage(messages[0].created_at); setMore(rows.length === PAGE); setMessages((old) => merge(old, rows)); };
   const remove = async (rows) => { await removeRows(rows); const ids = new Set(rows.map((m) => m.id)); setMessages((old) => old?.filter((m) => !ids.has(m.id))); };
   // A conversa inteira, também o que ainda não foi carregado na tela
   const clear = async (peer) => {
     const mine = (m) => m.sender_id === peer || m.recipient_id === peer;
     if (isDemo) return remove(messages.filter(mine));
+    await api.clearAudio(`${userId}/${peer}`); await api.clearAudio(`${peer}/${userId}`);
     const { error } = await supabase.from('messages').delete().or(`sender_id.eq.${peer},recipient_id.eq.${peer}`);
     if (error) throw error;
     setMessages((old) => old?.filter((m) => !mine(m)));
@@ -90,5 +106,5 @@ export function useChatState(userId) {
 
   const unreadFrom = (id) => (messages || []).filter((m) => m.sender_id === id && !m.read_at).length;
   const unread = (messages || []).filter((m) => m.sender_id !== userId && !m.read_at).length;
-  return { messages, more, error, unread, unreadFrom, send, older, markRead, remove, clear, count };
+  return { messages, more, error, unread, unreadFrom, send, sendAudio, older, markRead, remove, clear, count };
 }

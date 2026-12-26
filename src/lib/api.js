@@ -30,6 +30,19 @@ const realApi = {
   },
   download: async (path) => check(await supabase.storage.from('exams').download(path)),
   removeFiles: async (paths) => check(await supabase.storage.from('exams').remove(paths)),
+  // Áudio das mensagens: espaço próprio, só dos dois da conversa
+  putAudio: async (path, blob) => check(await supabase.storage.from('chat-audio').upload(path, blob, { contentType: blob.type })),
+  getAudio: async (path) => check(await supabase.storage.from('chat-audio').download(path)),
+  removeAudio: async (paths) => check(await supabase.storage.from('chat-audio').remove(paths)),
+  // Tudo o que há em uma pasta; também o que sobrou de um envio que falhou
+  clearAudio: async (folder) => {
+    for (;;) {
+      const found = check(await supabase.storage.from('chat-audio').list(folder, { limit: 1000 }));
+      if (!found.length) return;
+      const gone = check(await supabase.storage.from('chat-audio').remove(found.map((f) => `${folder}/${f.name}`)));
+      if (!gone.length) throw new Error('Os áudios não foram apagados.');
+    }
+  },
   fileUrl: async (path) => check(await supabase.storage.from('exams').createSignedUrl(path, 60)).signedUrl,
 };
 

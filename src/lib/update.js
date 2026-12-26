@@ -21,7 +21,7 @@ export function watchUpdates() {
   };
   const free = () => {
     typed.forEach((el) => { if (!el.isConnected || !el.value) typed.delete(el); });
-    return !typed.size && Date.now() - touched > PAUSE && !document.querySelector('dialog[open]')
+    return !typed.size && Date.now() - touched > PAUSE && !document.querySelector('dialog[open], [data-busy]') // [data-busy]: áudio gravando ou tocando
       && window.location.pathname !== '/oauth/consent' // autorização de assistente pela metade
       && !localStorage.getItem('lumus-trajeto'); // enviando o trajeto: o iPhone poderia pedir a localização de novo
   };
@@ -39,7 +39,7 @@ export function watchUpdates() {
   };
 
   ['pointerdown', 'pointermove', 'keydown', 'dragover', 'touchmove'].forEach((e) => document.addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true }));
-  document.addEventListener('input', ({ target: el }) => { if (el.matches?.('textarea, input:not([type=checkbox], [type=radio])')) typed.add(el); }, true);
+  document.addEventListener('input', ({ target: el }) => { if (el.matches?.('textarea, input:not([type=checkbox], [type=radio], [type=range])')) typed.add(el); }, true);
   document.addEventListener('visibilitychange', check);
   // Tela que só existe na versão antiga: buscar a nova resolve
   window.addEventListener('vite:preloadError', (e) => { if (reload('tela')) e.preventDefault(); });

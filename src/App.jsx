@@ -10,6 +10,7 @@ import Hoje from './pages/Hoje.jsx';
 import Areas from './pages/Areas.jsx';
 import Area from './pages/Area.jsx';
 import Agenda from './pages/Agenda.jsx';
+import Automacoes from './pages/Automacoes.jsx';
 import Avisos from './pages/Avisos.jsx';
 import Ajustes from './pages/Ajustes.jsx';
 import Autorizar from './pages/Autorizar.jsx';
@@ -138,6 +139,7 @@ export default function App() {
           <Route path="/localizacao" element={<Suspense fallback={<p className="muted">Carregando…</p>}><Localizacao /></Suspense>} />
           <Route path="/area/financas/*" element={<Suspense fallback={<p className="muted">Carregando…</p>}><Financas /></Suspense>} />
           <Route path="/financas/importar" element={<Navigate to="/area/financas/planilha" replace />} />
+          <Route path="/automacoes" element={<Automacoes />} />
           <Route path="/agenda" element={<Agenda />} />
           <Route path="/escritorio" element={<ToTasks />} />
           <Route path="/avisos" element={<Avisos />} />
