@@ -8,6 +8,9 @@ export const CHANGELOG = [
     'Ao escolher o ícone de uma área ou de um evento, veja um grupo por vez ou busque pelo nome.',
     'Em Gerenciar áreas, escolha quais ficam na barra do topo do computador e no menu do celular. Cada um escolhe a sua, e a tela Áreas mostra sempre todas.',
     'Nova área agora abre direto o formulário, sem passar por Gerenciar áreas.',
+    'Em Mensagens, os links agora são clicáveis e abrem em outra aba.',
+    'No celular, o menu de baixo não cobre mais o campo de escrever quando há um trajeto em andamento.',
+    'O assistente pode corrigir registros que já existem, se você deixar: ligue “Pode editar registros” em Ajustes, nas Permissões dele. O histórico guarda como era antes.',
   ] },
   { version: '2.17', date: '2026-12-25', title: 'Gráficos, listas de compras e tudo na própria área', items: [
     'Sobre nós saiu. Cada área agora mostra o que é seu e o que é dos dois; o que é só seu continua aparecendo só para você.',

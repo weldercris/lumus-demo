@@ -14,7 +14,7 @@ export default function AssistantForm({ id, name, named, value, areas, topics, o
     try { await api.rpc('set_assistant_access', toArgs(id, v, topics)); await onSaved(); } catch (err) { setError(err.message); setBusy(false); }
   };
   return (
-    <dialog ref={ref} onClose={onClose} aria-label="Permissões do assistente">
+    <dialog ref={ref} onClose={onClose} aria-label="Permissões do assistente" className="three">
       <form onSubmit={submit}>
         <h2>Permissões de {name}</h2>
         <fieldset disabled={busy} className="one"><AccessFields value={v} onChange={setV} areas={areas} topics={topics} named={named} /></fieldset>

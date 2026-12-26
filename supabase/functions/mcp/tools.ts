@@ -83,8 +83,8 @@ function show(table: string, r: Row, b: Base, userId: string) {
   if (r.linked_to?.length) out.de = r.linked_to.map((id: string) => b.person.get(id)).join(' e ');
   if (r.owner_id && r.owner_id !== userId) out.criado_por = b.person.get(r.owner_id);
   if (r.file_path) out.tem_anexo = true;
-  // Só o que dá para concluir leva id
-  if (t.done && !t.done(r) && (!r.owner_id || r.owner_id === userId || r.visibility === 'couple')) out.id = `${table}:${r.id}`;
+  // Só o que dá para concluir ou editar leva id
+  if (EDITABLE.has(table) && (!r.owner_id || r.owner_id === userId || r.visibility === 'couple')) out.id = `${table}:${r.id}`;
   return out;
 }
 
@@ -237,6 +237,7 @@ const KINDS: Record<string, { table: string; fields: Record<string, string>; fix
   registro_de_topico: { table: 'topic_items', fields: { topico: 'topic_id', data: 'date', anotacoes: 'notes' } },
 };
 export const KIND_NAMES = Object.keys(KINDS);
+const EDITABLE = new Set([...Object.values(KINDS).map((k) => k.table), 'transactions']);
 
 async function call(db: Db, fn: string, args: Row) {
   const { data, error } = await db.rpc(fn, args);
@@ -283,6 +284,16 @@ export async function createItem(db: Db, userId: string, args: Create, now = tod
     throw new Error(`${(e as Error).message} Dá para guardar com tipo "registro_de_topico" em uma área que existe (veja listar_areas); na dúvida, pergunte à pessoa em qual.`);
   }
 }
+// O valor que a pessoa disse, no formato da coluna. Serve para criar e para editar
+async function toColumn(db: Db, tipo: string, k: string, v: any, b: Base, userId: string) {
+  if (k === 'categoria') return categoryId(db, v);
+  if (k === 'de') return people(v, b, userId);
+  if (k === 'responsavel') return people(v, b, userId)[0];
+  if (k !== 'repete') return v;
+  const allowed = tipo === 'data_importante' ? ['nao', 'todo_ano'] : tipo === 'conta_a_pagar' ? ['nao', 'todo_mes', 'todo_ano'] : ['nao', 'todo_dia', 'toda_semana', 'todo_mes'];
+  if (!allowed.includes(v)) throw new Error(`Em "${tipo}", repete pode ser: ${allowed.join(', ')}.`);
+  return tipo === 'data_importante' ? v === 'todo_ano' : REPEAT[v];
+}
 async function createRecord(db: Db, userId: string, { tipo, titulo, quem_ve, repetir = false, area, ...rest }: Create, now: string) {
   const kind = KINDS[tipo];
   const given = Object.entries(rest).filter(([, v]) => v !== undefined && v !== null && v !== '');
@@ -305,16 +316,7 @@ async function createRecord(db: Db, userId: string, { tipo, titulo, quem_ve, rep
   if (kind.today) row.date = now;
   for (const [k, v] of given) {
     const col = kind.fields[k];
-    if (k === 'categoria') row[col] = await categoryId(db, v);
-    else if (k === 'de') row[col] = people(v, b, userId);
-    else if (k === 'responsavel') row[col] = people(v, b, userId)[0];
-    else if (k === 'topico') {
-      row[col] = findTopic(v, area, b).id;
-    } else if (k === 'repete') {
-      const allowed = tipo === 'data_importante' ? ['nao', 'todo_ano'] : tipo === 'conta_a_pagar' ? ['nao', 'todo_mes', 'todo_ano'] : ['nao', 'todo_dia', 'toda_semana', 'todo_mes'];
-      if (!allowed.includes(v)) throw new Error(`Em "${tipo}", repete pode ser: ${allowed.join(', ')}.`);
-      row[col] = tipo === 'data_importante' ? v === 'todo_ano' : REPEAT[v];
-    } else row[col] = v;
+    row[col] = k === 'topico' ? findTopic(v, area, b).id : await toColumn(db, tipo, k, v, b, userId);
   }
   return save(db, userId, kind.table, row, repetir, b);
 }
@@ -348,6 +350,28 @@ export async function complete(db: Db, userId: string, { id }: { id: string }) {
   // Tarefa que se repete reabre com a próxima data
   if (table === 'chores' && !row.done) return { concluido: row.title, proxima_vez: row.due_date };
   return { concluido: item, ...(table === 'bills' && row.recurrence !== 'none' && { observacao: 'A conta do próximo período já está criada.' }) };
+}
+
+// Campos do registro que já existe, por tabela. Quem vê, área e tópico não mudam por aqui (migração 029)
+export type Edit = { id: string; limpar?: string[] } & Row;
+export async function editItem(db: Db, userId: string, { id, titulo, limpar = [], ...rest }: Edit) {
+  const [table, uuid] = id.split(':');
+  const tipo = KIND_NAMES.find((k) => KINDS[k].table === table);
+  const fields: Record<string, string> = table === 'transactions' ? { data: 'date', valor: 'amount', categoria: 'category_id', de: 'linked_to' } : tipo ? { ...KINDS[tipo].fields } : {};
+  delete fields.topico;
+  if (!Object.keys(fields).length) throw new Error('Este tipo de registro não pode ser editado por aqui.');
+  const given = Object.entries(rest).filter(([, v]) => v !== undefined && v !== null);
+  const extra = [...given.map(([k]) => k), ...limpar].filter((k) => !fields[k]);
+  if (extra.length) throw new Error(`Este registro não tem: ${extra.join(', ')}. Dá para mudar: titulo, ${Object.keys(fields).join(', ')}. Nada foi gravado.`);
+  const both = limpar.filter((k) => given.some(([g]) => g === k));
+  if (both.length) throw new Error(`Ou muda, ou limpa: ${both.join(', ')}. Nada foi gravado.`);
+  const b = await base(db);
+  const row: Row = { ...(titulo && { title: titulo.trim() }) };
+  for (const [k, v] of given) row[fields[k]] = await toColumn(db, tipo ?? '', k, v, b, userId);
+  for (const k of limpar) row[fields[k]] = null;
+  if (!Object.keys(row).length) throw new Error('Informe o que muda. Nada foi gravado.');
+  const { nada_mudou, ...saved } = await call(db, 'assistant_edit', { p_table: table, p_id: uuid, p_data: row });
+  return { [nada_mudou ? 'ja_estava_assim' : 'editado']: show(table, saved, b, userId) };
 }
 
 // ---------- Escritório (migração 013): cada assistente só alcança a própria mesa ----------

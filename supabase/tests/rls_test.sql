@@ -722,6 +722,32 @@ select assistant_create('topic_items', '{"title":"ia finanças","area":"financas
 select ok((select visibility from topic_items where title = 'ia finanças') = 'couple', 'em Finanças, nasce dos dois');
 reset test.client; delete from assistants;
 
+-- Assistente edita (029): permissão própria, só onde registra, e o que havia antes fica guardado
+insert into topic_items (area, title, notes, visibility) values ('00000000-0000-0000-0000-0000000000e1', 'ed meu', 'antes', 'private');
+select set_config('test.em', (select id from topic_items where title = 'ed meu')::text, false), set_config('test.es', (select id from topic_items where title = 'dir saúde')::text, false);
+reset role; insert into topic_items (area, title, owner_id, visibility) values ('00000000-0000-0000-0000-0000000000e1', 'ed vista', :'b', 'shared');
+select set_config('test.ev2', (select id from topic_items where title = 'ed vista')::text, false); set role authenticated;
+select pg_temp.recusa($$select assistant_edit('topic_items', current_setting('test.em')::uuid, '{"title":"x"}')$$, 'editar pela função é só do assistente', 'não está autorizado');
+select set_assistant_access('edi', null, true, false, true); set test.client = 'edi';
+select pg_temp.recusa($$select assistant_edit('topic_items', current_setting('test.em')::uuid, '{"title":"x"}')$$, 'registrar não inclui editar', 'não pode editar');
+select pg_temp.recusa($$select set_assistant_access('edi', null, true, true, true, '[]', null, null, true)$$, 'nem se dá a permissão');
+reset test.client; select set_assistant_access('edi', null, true, false, true, '[]', null, null, true); select set_assistant_access('edi', null, true, false, true); select ok((select can_edit from assistants), 'tela antiga não desliga editar'); set test.client = 'edi';
+select ok(assistant_edit('topic_items', current_setting('test.em')::uuid, '{"title":"ed novo","notes":"depois","date":"2026-12-30"}')->>'notes' = 'depois', 'edita o da pessoa');
+select ok((select title = 'ed novo' and date = '2026-12-30' and visibility = 'private' and owner_id = :'a' from topic_items where id = current_setting('test.em')::uuid), 'sem mudar o resto');
+select ok((assistant_edit('topic_items', current_setting('test.em')::uuid, '{"title":"ed novo"}')->>'nada_mudou')::boolean, 'igual ao que era, nada muda');
+select ok((assistant_edit('topic_items', current_setting('test.em')::uuid, '{"date":null}')->'date') = 'null', 'limpa a data');
+select pg_temp.recusa($$select assistant_edit('topic_items', current_setting('test.em')::uuid, '{"visibility":"couple"}')$$, 'não muda quem vê', 'Campos não aceitos');
+select pg_temp.recusa($$select assistant_edit('topic_items', current_setting('test.em')::uuid, '{"owner_id":"x"}')$$, 'nem o dono', 'Campos não aceitos');
+select pg_temp.recusa($$select assistant_edit('topic_items', current_setting('test.em')::uuid, '{"title":" "}')$$, 'nem apaga o título', 'título');
+select pg_temp.recusa($$select assistant_edit('topic_items', current_setting('test.ev2')::uuid, '{"title":"x"}')$$, 'nem o que a pessoa só vê', 'só quem criou');
+select pg_temp.recusa($$select assistant_edit('topic_items', current_setting('test.es')::uuid, '{"title":"x"}')$$, 'nem Saúde fechada', 'Saúde');
+select pg_temp.recusa($$select assistant_edit('therapy_notes', current_setting('test.em')::uuid, '{"title":"x"}')$$, 'nem outra tabela', 'não pode ser editado');
+reset test.client; select ok((select before from assistant_log where client_id = 'edi' and action = 'editou' and before ? 'notes') = '{"title":"ed meu","notes":"antes","date":null}', 'o histórico guarda como era');
+select set_assistant_access('edi', null, false, false, false, '[{"area":"00000000-0000-0000-0000-0000000000e1"}]', null, null, true); set test.client = 'edi';
+select pg_temp.recusa($$select assistant_edit('topic_items', current_setting('test.em')::uuid, '{"title":"x"}')$$, 'onde só lê, não edita', 'só pode consultar');
+reset test.client; delete from assistants; delete from topic_items where title in ('ed novo', 'ed vista');
+reset role; delete from topic_items where title = 'ed vista'; set role anon; select pg_temp.recusa($$select assistant_edit('topic_items', current_setting('test.em')::uuid, '{"title":"x"}')$$, 'visitante não edita', 'permission denied'); reset role; set role authenticated; set test.uid = :'a';
+
 -- Apagar a área leva os registros diretos e os de tópico
 set test.uid = :'b'; delete from topic_items where title = 'só dela'; set test.uid = :'a';
 select ok((export_area('00000000-0000-0000-0000-0000000000e1')->>'records')::int = 6, 'backup conta diretos e de tópico');

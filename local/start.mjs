@@ -150,6 +150,9 @@ if (psql("select position('15 days' in pg_get_functiondef('public.tidy_trips()':
 if (psql("select to_regclass('public.avatars') is null") === 't') {
   psql(`${readFileSync('supabase/migrations/028_avatars.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
 }
+if (psql("select to_regprocedure('public.assistant_edit(text,uuid,jsonb)') is null") === 't') {
+  psql(`${readFileSync('supabase/migrations/029_assistant_edit.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
 // PIN de exemplo para quem ainda não tem, conferido como na função login (o segredo local é o LOCAL_JWT_SECRET)
 const pins = { a: ['+5511900000001', '4826'], b: ['+5511900000002', '5937'] };
 for (const [k, [phone, pin]] of Object.entries(pins)) {

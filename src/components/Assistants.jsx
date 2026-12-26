@@ -15,6 +15,10 @@ import './assistants.css';
 
 const listGrants = async (rows) => (isDemo ? { data: rows.map((r) => ({ client: { id: r.client_id, name: r.demo_name } })) } : supabase.auth.oauth.listGrants());
 
+// O que o assistente trocou, como estava. Pessoa e categoria são só códigos: ficam de fora
+const OLD = { title: 'Título', notes: 'Anotações', date: 'Data', due_date: 'Data', birthday: 'Aniversário', time: 'Horário', amount: 'Valor', quantity: 'Quantidade', minutes: 'Minutos', relation: 'Relação', author: 'Autor' };
+const before = (l) => Object.entries(l.before || {}).filter(([k]) => OLD[k]).map(([k, v]) => `${OLD[k]}: ${v ?? 'vazio'}`).join('\n');
+
 // Ajustes: assistentes de IA desta pessoa e as tarefas de cada um. onWaiting recebe quantas tarefas esperam a pessoa
 export default function Assistants({ run, onWaiting }) {
   const { areas } = useSession();
@@ -135,7 +139,7 @@ export default function Assistants({ run, onWaiting }) {
         <div className="panel">
           <strong>Últimos registros por assistentes</strong>
           <ul className="assistant-log">
-            {log.map((l) => <li key={l.id}><span>{{ criou: 'Criou', agendou: 'Agenda do Google', apagou: 'Apagou' }[l.action] || 'Concluiu'}: {l.title}</span><small className="muted">{{ topics: 'Tópico', events: 'Evento' }[l.table_name] || ENTITIES[l.table_name]?.label}, {people.find((p) => p.client?.id === l.client_id)?.name || 'assistente desconectado'}, {new Date(l.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small></li>)}
+            {log.map((l) => <li key={l.id}><span>{{ criou: 'Criou', agendou: 'Agenda do Google', apagou: 'Apagou', editou: 'Editou' }[l.action] || 'Concluiu'}: {l.title}</span><small className="muted">{{ topics: 'Tópico', events: 'Evento' }[l.table_name] || ENTITIES[l.table_name]?.label}, {people.find((p) => p.client?.id === l.client_id)?.name || 'assistente desconectado'}, {new Date(l.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small>{before(l) && <details><summary>Como era antes</summary><p className="before">{before(l)}</p></details>}</li>)}
           </ul>
           <p className="muted">Se algo entrou errado, corrija ou apague na própria área.</p>
         </div>

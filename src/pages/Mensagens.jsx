@@ -4,6 +4,7 @@ import { CheckCheck, SendHorizontal, Trash2 } from 'lucide-react';
 import Avatar from '../components/Avatar.jsx';
 import { useConfirm } from '../components/Confirm.jsx';
 import { useChat } from '../lib/chat.js';
+import { splitLinks } from '../lib/links.js';
 import { today } from '../lib/scope.js';
 import { useSession } from '../session.js';
 
@@ -102,7 +103,8 @@ function Conversa({ peer, tabs }) {
               {head}
               <Bubble className={`bubble${mine ? ' mine' : ''}`}>
                 {picked && <input type="checkbox" aria-label={`Marcar: ${m.body.slice(0, 60)}`} checked={picked.includes(m.id)} onChange={() => pick(m.id)} />}
-                <p>{m.body}</p>
+                {/* Na seleção, tocar marca a mensagem em vez de abrir o link */}
+                <p>{picked ? m.body : splitLinks(m.body).map((p, i) => (p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : p.text))}</p>
                 <small>{new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{mine && m.read_at && <> · lida <CheckCheck aria-hidden size={14} /></>}</small>
               </Bubble>
             </div>

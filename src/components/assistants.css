@@ -38,3 +38,4 @@ dialog summary.ai-more { display: block; padding: 0; min-height: 44px; width: fi
   .ai-task-head > span { flex-basis: calc(100% - 30px); }
   .ai-status { order: 1; }
 }
+.before { white-space: pre-wrap; overflow-wrap: anywhere; }

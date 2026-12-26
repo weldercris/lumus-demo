@@ -124,7 +124,7 @@ const rpc = {
   set_assistant_access: (a) => {
     const me = demoUser();
     const row = t('assistants').find((x) => x.user_id === me && x.client_id === a.p_client) || fail('Assistente não encontrado.');
-    Object.assign(row, { label: a.p_label, all_areas: a.p_all, health: a.p_health, can_write: a.p_write, calendar: a.p_calendar, calendar_delete: a.p_calendar_delete });
+    Object.assign(row, { label: a.p_label, all_areas: a.p_all, health: a.p_health, can_write: a.p_write, calendar: a.p_calendar, calendar_delete: a.p_calendar_delete, can_edit: a.p_edit });
     state.db.assistant_access = [...t('assistant_access').filter((x) => x.user_id !== me || x.client_id !== a.p_client), ...a.p_access.map((x) => ({ id: crypto.randomUUID(), user_id: me, client_id: a.p_client, area: null, topic_id: null, ...x, created_at: now() }))];
     return null;
   },

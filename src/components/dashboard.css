@@ -41,5 +41,4 @@
 @media (max-width: 899px) {
   main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   main:has(.chat) { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
-  .chat { height: calc(100dvh - 168px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 }
