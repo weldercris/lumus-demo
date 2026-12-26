@@ -1,5 +1,12 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.22', date: '2026-12-26', title: 'Lumus para mais pessoas, cada uma no seu espaço', items: [
+    'O Lumus agora pode receber outras pessoas. Cada uma tem o próprio espaço, sozinha ou em dupla, e ninguém vê nada de outro espaço.',
+    'Quem quiser usar pode pedir acesso na tela de entrada. O pedido chega a quem administra o Lumus, que aprova e envia um código.',
+    'Em Ajustes, a parte Dupla e licença mostra com quem você divide o espaço e até quando vale a sua licença. Quem tem vaga convida uma pessoa por ali.',
+    'Para quem administra: a tela Usuários aprova pedidos, cuida das licenças e liga ou separa duas pessoas, sem ver o que elas guardam.',
+    'Com a licença vencida ou suspensa, dá para consultar tudo, mas não criar nem mudar. Nada é apagado.',
+  ] },
   { version: '2.21', date: '2026-12-26', title: 'Fotos, documentos e localização em todas as conversas', items: [
     'Em Mensagens, mande fotos, PDF, Word, Excel e outros documentos de até 20 MB. No computador, cole com Ctrl+V ou toque no clipe; no celular, toque no +.',
     'Guarde fotos e documentos em qualquer registro das áreas, na Agenda e em Finanças: cole com Ctrl+V em qualquer campo ou use Foto ou documento. Quem vê o registro vê o anexo, e apagar o registro apaga o anexo.',

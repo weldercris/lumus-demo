@@ -55,6 +55,18 @@ export function loginHandler(createClient: (...args: any[]) => any, env: (k: str
     }
   }
 
+  // Convite de quem ainda não tem conta: ela só nasce depois de o código conferir
+  async function newcomer(db: any, phone: string, code: string, secret: string) {
+    if (!await rpc(db, 'invite_check', { p_phone: phone, p_code: code })) return null;
+    const { data, error } = await db.auth.admin.createUser({ email: `${crypto.randomUUID()}@conta.lumus.invalid`, email_confirm: true });
+    if (error) throw new Error(`criar: ${error.code}`);
+    try {
+      if (await rpc(db, 'invite_accept', { p_phone: phone, p_code: code, p_secret: secret, p_user: data.user.id })) return data.user.id;
+    } catch (e) { await db.auth.admin.deleteUser(data.user.id); throw e; }
+    await db.auth.admin.deleteUser(data.user.id);
+    return null;
+  }
+
   async function run(req: Request) {
     if (env('PIN_PEPPER').length < 32) throw new Error('PIN_PEPPER ausente ou curto');
     const body = await req.json().catch(() => null) ?? {};
@@ -69,9 +81,18 @@ export function loginHandler(createClient: (...args: any[]) => any, env: (k: str
     if (body.action === 'primeiro_acesso') {
       const pin = newPin(body.pin, phone);
       const code = text(body.code).toUpperCase().replace(/[^0-9A-F]/g, '');
-      const user = await rpc(db, 'pin_first_access', { p_phone: phone, p_code: code, p_secret: await seal(pin) });
+      const secret = await seal(pin);
+      const user = await rpc(db, 'pin_first_access', { p_phone: phone, p_code: code, p_secret: secret }) ?? await newcomer(db, phone, code, secret);
       if (!user) throw new Refused('Telefone ou código incorreto, ou código vencido. Depois de 5 erros, peça outro código.', 401);
       return session(db, user);
+    }
+    if (body.action === 'pedir') {
+      const name = text(body.name).trim();
+      if (!name || name.length > 40) throw new Refused('Escreva o seu nome, com até 40 letras.');
+      // O endereço de quem pede só serve para limitar os pedidos, e nem ele é guardado: só o HMAC
+      const from = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '';
+      await rpc(db, 'request_access', { p_phone: phone, p_name: name, p_origin: await seal(`pedido:${from}`) });
+      return { ok: true }; // a mesma resposta sempre: não revela quem já tem conta
     }
     if (body.action === 'salvar') {
       // Quem pede é quem o banco reconhece pelo token: só sessão do app, nunca assistente

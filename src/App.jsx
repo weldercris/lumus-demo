@@ -24,6 +24,7 @@ import Novidades from './pages/Novidades.jsx';
 import { areaHref, buildAreas } from './lib/areas.js';
 import { readPrefs } from './lib/scope.js';
 import Resumo from './pages/Resumo.jsx';
+import Usuarios from './pages/Usuarios.jsx';
 
 // Separada do resto por causa do mapa, que é pesado
 const Localizacao = lazy(() => import('./pages/Localizacao.jsx'));
@@ -55,7 +56,7 @@ export default function App() {
   const load = useCallback(async () => {
     if (isDemo) {
       const prefs = readPrefs((await api.list('preferences'))[0]);
-      return setState({ status: 'ok', userId: demoUser(), people: await withPhotos(await api.list('profiles', ['name', true])), prefs, areas: buildAreas(await api.list('areas', ['created_at', true]), prefs) });
+      return setState({ status: 'ok', userId: demoUser(), pin: await api.rpc('pin_status'), people: await withPhotos(await api.list('profiles', ['name', true])), prefs, areas: buildAreas(await api.list('areas', ['created_at', true]), prefs) });
     }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return setState({ status: 'login' });
@@ -152,6 +153,7 @@ export default function App() {
           <Route path="/avisos" element={<Avisos />} />
           <Route path="/ajustes" element={<Ajustes />} />
           <Route path="/novidades" element={<Novidades />} />
+          <Route path="/usuarios" element={<Usuarios />} />
           <Route path="/resumo" element={<Resumo />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

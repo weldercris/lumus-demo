@@ -17,7 +17,7 @@ const MEMBER = [['/', 'Hoje', 'hoje'], ['/mensagens', 'Chat', 'mensagens'], ['/a
 const GUEST = [['/mensagens', 'Chat', 'mensagens'], ['/ajustes', 'Ajustes', 'ajustes']];
 
 export default function Layout({ children }) {
-  const { areas, user } = useSession();
+  const { areas, user, pin, partner } = useSession();
   const { unread } = useChat();
   const { pathname } = useLocation();
   const guest = Boolean(user.guest_of);
@@ -30,18 +30,22 @@ export default function Layout({ children }) {
   // Tudo o que não está na barra de baixo
   const groups = [
     { wide: true, items: [{ to: '/agenda', label: 'Agenda', icon: 'agenda' }, { to: '/localizacao', label: 'Localização', icon: 'localizacao' }] },
-    { title: 'Aplicativo', items: [{ to: '/automacoes', label: 'Automações', icon: 'automacoes' }, { to: '/avisos', label: 'Avisos', icon: 'avisos', count: notices }, { to: '/novidades', label: 'Novidades', icon: 'novidades' }, { to: '/ajustes', label: 'Ajustes', icon: 'ajustes', photo: user.photo }] },
+    { title: 'Aplicativo', items: [{ to: '/automacoes', label: 'Automações', icon: 'automacoes' }, { to: '/avisos', label: 'Avisos', icon: 'avisos', count: notices }, { to: '/novidades', label: 'Novidades', icon: 'novidades' }, { to: '/ajustes', label: 'Ajustes', icon: 'ajustes', photo: user.photo }, ...(pin?.admin ? [{ to: '/usuarios', label: 'Usuários', icon: 'usuarios' }] : [])] },
     { title: 'Suas áreas', manage: true, items: list.filter((a) => a.mobile).map((a) => ({ to: areaHref(a.id), label: a.name, icon: a.icon, color: a.color })) },
   ];
   const inMore = groups.some((g) => g.items.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`)));
   return (
     <div className="shell">
-      <TopBar guest={guest} photo={user.photo} areas={shown} unread={unread} notices={notices} />
+      <TopBar guest={guest} admin={pin?.admin} photo={user.photo} areas={shown} unread={unread} notices={notices} />
       <header className="top">
         <Link to="/" className="brand"><ICONS.marca aria-hidden size={24} /> {BRAND}</Link>
         <Version guest={guest} />
       </header>
-      <main>{!guest && <TripBanner />}{children}</main>
+      <main>
+        {pin && !pin.licensed && <p className="notice" role="status">Sua licença está inativa: dá para consultar, mas não para criar nem mudar. Fale com quem administra o Lumus.</p>}
+        {!guest && pin?.offer && !partner && !pin.offer.mine_ok && pathname !== '/ajustes' && <Link to="/ajustes#dupla" className="notice">{pin.offer.name} e você foram convidados a dividir o mesmo espaço. Toque para responder.</Link>}
+        {!guest && <TripBanner />}{children}
+      </main>
       <nav className="tabbar" aria-label="Principal">
         {(guest ? GUEST : MEMBER).map(([to, label, icon]) => {
           const Icon = ICONS[icon];

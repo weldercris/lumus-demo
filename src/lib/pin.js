@@ -30,6 +30,7 @@ async function enter(body) {
 }
 export const enterWithPin = (phone, pin) => enter({ action: 'entrar', phone, pin });
 export const firstAccess = (phone, code, pin) => enter({ action: 'primeiro_acesso', phone, code, pin });
+export const askAccess = (phone, name) => call({ action: 'pedir', phone, name });
 export async function savePin({ phone, pin, current }) {
   await call({ action: 'salvar', phone, pin: pin || undefined, current: current || undefined });
   rememberPhone(phone);

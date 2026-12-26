@@ -5,6 +5,17 @@ import { nextAt } from './schedule.js';
 import { today } from './scope.js';
 
 export const DEMO_USERS = [{ id: 'u1', name: 'Ana' }, { id: 'u2', name: 'Leo' }];
+// Tela Usuários, com pessoas inventadas
+export function demoPeople() {
+  const iso = (days) => new Date(Date.now() + days * 864e5).toISOString();
+  const person = (id, name, phone, extra) => ({ id, name, phone: `+55119000000${phone}`, admin: false, active: true, until: null, can_invite: false, created_at: iso(-40), partner: null, offer: null, ...extra });
+  return {
+    users: [person('u1', 'Ana', '00', { admin: true, can_invite: true, partner: 'u2' }), person('u2', 'Leo', '01', { partner: 'u1' }), person('u3', 'Bia', '02', { until: iso(60).slice(0, 10), can_invite: true }),
+      person('u4', 'Caio', '03', { partner: 'u5', can_invite: true }), person('u5', 'Duda', '04', { partner: 'u4' }), person('u6', 'Edu', '05', { until: iso(-5).slice(0, 10) }), person('u7', 'Flávia', '06', { active: false })],
+    requests: [{ id: 'p1', name: 'Gabi', phone: '+5511900000007', refused: false, created_at: iso(-1) }],
+    invites: [{ id: 'c1', name: 'Hugo', phone: '+5511900000008', expires_at: iso(5), host: 'Bia', until: null, can_invite: false }],
+  };
+}
 export const SPOTS = {
   masp: { lat: -23.5614, lng: -46.6559 }, // Av. Paulista
   parque: { lat: -23.5874, lng: -46.6576 }, // Parque Ibirapuera

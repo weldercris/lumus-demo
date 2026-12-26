@@ -4,6 +4,8 @@
 \set x '00000000-0000-0000-0000-00000000000f'
 insert into auth.users values (:'a'), (:'b'), (:'x');
 insert into profiles values (:'a', 'Leo'), (:'b', 'Ana');
+update profiles set space_id = (select space_id from profiles where id = :'a') where id = :'b';
+insert into licenses (user_id) values (:'a'), (:'b');
 create function public.ok(c boolean, m text) returns void language plpgsql as $$ begin if not coalesce(c,false) then raise exception 'FALHOU: %', m; end if; raise notice 'ok: %', m; end $$;
 grant execute on function public.ok to authenticated;
 
@@ -32,7 +34,7 @@ select ok((select count(*) from bills) = 2, 'remarcar não duplica a próxima');
 insert into storage.objects values ('exams', :'b' || '/meu.pdf');
 do $$ begin insert into exams (title, file_path) values ('roubo', '00000000-0000-0000-0000-00000000000a/x.pdf'); raise exception 'FALHOU: apontou arquivo alheio'; exception when check_violation then raise notice 'ok: não aponta arquivo do outro'; end $$;
 do $$ begin insert into therapy_notes (title, visibility) values ('t', 'couple'); raise exception 'FALHOU: terapia compartilhada'; exception when check_violation then raise notice 'ok: terapia sempre privada'; end $$;
-do $$ begin perform public.notify(public.everyone(), 'a','b','c'); raise exception 'FALHOU: cliente criou aviso'; exception when insufficient_privilege then raise notice 'ok: cliente não cria aviso'; end $$;
+do $$ begin perform public.notify(array[auth.uid()], 'a','b','c'); raise exception 'FALHOU: cliente criou aviso'; exception when insufficient_privilege then raise notice 'ok: cliente não cria aviso'; end $$;
 select ok((select count(*) from notifications) = 1, 'cada um só vê os próprios avisos');
 select ok(length(telegram_code()) = 10, 'gera código do Telegram');
 
@@ -448,7 +450,7 @@ select chat_read(:'g'); select ok((select count(*) from messages where body = 'o
 select pg_temp.recusa($$update profiles set guest_of = auth.uid()$$, 'ninguém transforma outro em convidado', 'permission denied');
 insert into assistants (client_id) values ('conv'); set test.client = 'conv';
 select ok((select count(*) from profiles where guest_of is not null) = 0, 'assistente não vê convidado');
-reset test.client; reset role; select ok(not (:'g' = any(everyone())), 'convidado fora dos avisos do casal');
+reset test.client; reset role; select ok(not (:'g' = any(people_of((select space_id from profiles where id = :'a')))), 'convidado fora dos avisos do casal');
 
 -- Apagar mensagens (016)
 reset role; delete from messages; delete from notifications; set role authenticated; set test.uid = :'a';

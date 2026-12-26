@@ -13,7 +13,7 @@ verify_jwt = false   # é a porta de entrada: confere telefone e PIN, com limite
 verify_jwt = false   # a própria função confere o token e responde a descoberta do OAuth
 
 [auth]
-enable_signup = false   # só entram os dois usuários criados no painel
+enable_signup = false   # ninguém se cadastra sozinho: a conta nasce na função login, com código de convite
 site_url = "https://seu-app-novo.vercel.app"
 additional_redirect_urls = ["https://seu-app-novo.vercel.app", "https://seu-app.vercel.app", "http://localhost:5173"]
 

@@ -140,8 +140,8 @@ dialog.confirm h2 { margin: 0; overflow-wrap: anywhere; }
 .screens { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 20px; padding-left: 42px; }
 .screens label { font-weight: 500; }
 .tools { display: flex; }
-.tools button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; }
-.tools button:disabled { opacity: .3; }
+.tools button, .icon-btn { width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; display: grid; place-items: center; }
+.tools button:disabled, .icon-btn:disabled { opacity: .3; }
 @media (max-width: 480px) { .tools button { width: 38px; } .area-row { gap: 8px; } }
 .release { max-width: 760px; }
 .release h2 { margin: 0; }
@@ -398,3 +398,11 @@ dialog .map { height: 260px; min-height: 0; }
   dialog .manage { gap: 5px; }
   dialog .area-row { padding-block: 0; min-height: 44px; }
 }
+
+/* Usuários (admin) */
+.users { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.users .who { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; padding: 8px 0; }
+.users .who small { color: var(--muted); }
+.users .who small.off { color: #A3261D; font-weight: 700; }
+.user-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+@media (max-width: 560px) { .users .list li { flex-wrap: wrap; padding-bottom: 12px; } .users .who { flex-basis: calc(100% - 60px); } }

@@ -4,6 +4,7 @@ import { api, isDemo, supabase } from '../lib/api.js';
 import DemoPeople from '../components/DemoPeople.jsx';
 import Access from '../components/Access.jsx';
 import Avatar from '../components/Avatar.jsx';
+import Pair, { licenseText } from '../components/Pair.jsx';
 import PhotoField from '../components/PhotoField.jsx';
 import Assistants from '../components/Assistants.jsx';
 import ChatCleanup from '../components/ChatCleanup.jsx';
@@ -80,6 +81,7 @@ export default function Ajustes() {
         <button className="btn">Salvar</button>
       </form>
       </Fold>
+      {pin && <Fold {...fold('dupla')} icon="casal" title="Dupla e licença" hint={pin.offer && !partner ? `${pin.offer.name}: convite para dividir` : `${partner ? `Você e ${partner.name}` : 'Só você'} · ${licenseText(pin)}`}><Pair pin={pin} partner={partner} run={run} reload={reload} /></Fold>}
       <Fold {...fold('areas')} icon="areas" title="Quem vê o que você cria" hint="A sugestão de cada área para registros novos">
         <p className="muted">Cada área mostra o que é seu e o que é dos dois. O que é só seu, só você vê. Escolha o que vem marcado nos registros novos; o que já foi criado não muda, e Finanças são sempre dos dois. Para criar, ordenar ou ocultar, vá em <Link to="/areas?gerenciar=1">Gerenciar áreas</Link>.</p>
         <div>

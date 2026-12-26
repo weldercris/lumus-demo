@@ -1,5 +1,5 @@
 // Lumus Demo: faz o papel do banco no navegador de quem visita. As regras imitam as das migrações
-import { DEMO_USERS, SPOTS, seed } from './demoData.js';
+import { DEMO_USERS, SPOTS, demoPeople, seed } from './demoData.js';
 import ROUTE from './demoRoute.json';
 import { AREAS } from './entities.js';
 import { decimal, itemTotal } from './finance.js';
@@ -123,6 +123,35 @@ const rpc = {
     state.db.active_tabs = t('active_tabs').filter((a) => a.area !== p_area);
     return null;
   },
+
+  // ---- Pessoas e licenças ---- (a Ana é a admin; nada disto dá acesso ao conteúdo de ninguém)
+  pin_status: () => { const me = demoUser(); return { user_id: me, phone: '+5511900000000', partner_ready: true, guests_ready: [], admin: me === 'u1', licensed: true, until: null, can_invite: me === 'u1', joined: me !== 'u1', invite: null, offer: null }; },
+  admin_overview: () => {
+    if (demoUser() !== 'u1') fail('Sem acesso');
+    const people = state.db.demo_people ||= demoPeople();
+    return copy({ ...people, users: people.users.map((u) => ({ ...u, licensed: u.admin || (u.active && (!u.until || u.until >= today())) })) });
+  },
+  admin_invite: ({ p_phone, p_name, p_until, p_can_invite }) => {
+    const people = state.db.demo_people;
+    if (people.users.some((u) => u.phone === p_phone)) fail('Este telefone já tem conta no Lumus.');
+    people.requests = people.requests.filter((r) => r.phone !== p_phone);
+    people.invites = [...people.invites.filter((i) => i.phone !== p_phone), { id: crypto.randomUUID(), name: p_name.trim(), phone: p_phone, expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), host: null, until: p_until, can_invite: p_can_invite }];
+    return crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
+  },
+  admin_cancel_invite: ({ p_id }) => { const p = state.db.demo_people; p.invites = p.invites.filter((i) => i.id !== p_id); return null; },
+  admin_refuse: ({ p_id, p_delete }) => { const p = state.db.demo_people; if (p_delete) p.requests = p.requests.filter((r) => r.id !== p_id); else p.requests.find((r) => r.id === p_id).refused = true; return null; },
+  admin_license: ({ p_user, p_active, p_until, p_can_invite }) => { Object.assign(state.db.demo_people.users.find((u) => u.id === p_user), { active: p_active, until: p_until, can_invite: p_can_invite }); return null; },
+  admin_pair: ({ p_user, p_host }) => { state.db.demo_people.users.forEach((u) => { if (u.id === p_user || u.id === p_host) u.offer = { user_id: p_user, host_id: p_host, user_ok: false, host_ok: false }; }); return null; },
+  admin_unpair: ({ p_user }) => {
+    if (DEMO_USERS.some((u) => u.id === p_user)) fail('Na demonstração, Ana e Leo continuam juntos.');
+    const all = state.db.demo_people.users; const u = all.find((x) => x.id === p_user); const pair = u.partner ? [u.id, u.partner] : [u.offer.user_id, u.offer.host_id];
+    all.filter((x) => pair.includes(x.id)).forEach((x) => { x.partner = null; x.offer = null; });
+    return null;
+  },
+  invite_partner: () => fail('Indisponível no modo demonstração.'),
+  cancel_invite: () => null,
+  answer_pair: () => false,
+  leave_pair: () => fail('Na demonstração, Ana e Leo continuam juntos.'),
 
   // ---- Assistentes e avisos ----
   set_assistant_access: (a) => {
