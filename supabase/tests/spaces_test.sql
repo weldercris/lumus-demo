@@ -17,7 +17,7 @@ select ok((select coalesce(string_agg(t.relname, ', '), '') from pg_class t wher
     and exists (select 1 from pg_trigger g where g.tgrelid = t.oid and g.tgname = 'a_espaco' and g.tgenabled = 'O'))
   and t.relname not in ('spaces','admins','licenses','invites','access_requests','pair_offers','pin_logins','pin_invites', -- fechadas
     'profiles','avatars','messages','scheduled_messages','notifications','push_subscriptions','telegram_links','preferences','active_tabs','place_rules','place_states',
-    'assistants','assistant_access','assistant_log','office_agents','office_tasks','chore_logs','trip_points','attachments','alarms','timers','rings')) = '', 'nenhuma tabela ficou sem a separação');
+    'assistants','assistant_access','assistant_log','office_agents','office_tasks','chore_logs','trip_points','attachments','alarms','timers','rings','signal_stops')) = '', 'nenhuma tabela ficou sem a separação');
 select ok(not exists (select 1 from unnest(array['spaces','admins','licenses','invites','access_requests','pair_offers','pin_logins','pin_invites']) t, unnest(array['anon','authenticated','service_role']) r,
   unnest(array['select','insert','update','delete']) x where has_table_privilege(r, 'public.' || t, x)), 'tabelas de acesso e licença são fechadas para todos');
 select ok(not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute') and p.proname <> 'ok'), 'visitante não chama função interna');

@@ -6,6 +6,8 @@ import { VEHICLES, fmtMeters, fmtSpan, gps, locate, meters, useLocationShare } f
 import { ahead, findRoute, follow, instruction } from '../lib/route.js';
 import { EMPTY, circleOf, createMap, lineOf } from '../lib/mapStyle.js';
 import { isMapDark, setMapTheme, useTheme } from '../lib/theme.js';
+import { cellsAhead, learning, loadCells, nodesOf, onRoute, stopWatcher } from '../lib/signals.js';
+import { api } from '../lib/api.js';
 import { useSession } from '../session.js';
 
 const LAST = 'lumus-veiculo';
@@ -25,7 +27,7 @@ function turnIcon({ type, modifier = '' }) {
 // Tela cheia com o caminho até o destino. dest: { name, lat, lng, radius }. A posição não sai do aparelho,
 // a não ser o começo do caminho (serviço de rotas) e quando a pessoa compartilha o trajeto
 export default function Navigation({ dest, onClose }) {
-  const { partner } = useSession();
+  const { partner, user } = useSession();
   const { mine, sharing, problem, start } = useLocationShare();
   const [vehicle, setVehicle] = useState(() => mine?.vehicle || localStorage.getItem(LAST) || 'carro');
   const [pos, setPos] = useState(null);
@@ -46,6 +48,12 @@ export default function Navigation({ dest, onClose }) {
   const gl = useRef(null); // { map, puck, shown }
   const latest = useRef(null);
   latest.current = pos;
+  const [signals, setSignals] = useState([]); // semáforos do caminho
+  const watcher = useRef(null);
+  watcher.current ||= stopWatcher();
+  const unsaved = useRef([]);
+  const seen = useRef([]);
+  seen.current = signals;
   const track = useRef({ along: null, off: 0, asked: 0, turn: 0 });
   const following = useRef(true);
 
@@ -67,7 +75,7 @@ export default function Navigation({ dest, onClose }) {
 
   useEffect(() => {
     let map;
-    try { map = createMap(box.current, { lines: { rota: { color: '#2B44B8', width: 13 } }, center: [dest.lng, dest.lat], zoom: 15 }); } catch { setError('Este aparelho não conseguiu abrir o mapa.'); return undefined; }
+    try { map = createMap(box.current, { lines: { rota: { color: '#2B44B8', width: 13 } }, signals: true, center: [dest.lng, dest.lat], zoom: 15 }); } catch { setError('Este aparelho não conseguiu abrir o mapa.'); return undefined; }
     const flag = document.createElement('div'); flag.className = 'map-pin';
     const me = document.createElement('div'); me.className = 'map-pin';
     new Marker({ element: flag }).setLngLat([dest.lng, dest.lat]).addTo(map);
@@ -81,8 +89,9 @@ export default function Navigation({ dest, onClose }) {
   // GPS e tela acesa enquanto a rota está aberta
   useEffect(() => {
     let on = true, watch = null, lock = null;
-    const read = ({ coords: c }) => { if (!on) return; if (!latest.current) setNote(''); setPos({ lat: c.latitude, lng: c.longitude, accuracy: c.accuracy, heading: c.speed > 1 ? c.heading : null }); };
+    const read = ({ coords: c }) => { if (!on) return; if (!latest.current) setNote(''); setPos({ lat: c.latitude, lng: c.longitude, accuracy: c.accuracy, heading: c.speed > 1 ? c.heading : null, speed: c.speed, time: Date.now() }); };
     const begin = async () => {
+      watcher.current.reset(); // com a tela apagada não há leitura: a hora em que andou viria errada
       if (document.hidden) return;
       if (watch !== null) gps.clear(watch);
       watch = gps.watch(read, () => {}, { enableHighAccuracy: true, maximumAge: 1000 });
@@ -103,6 +112,31 @@ export default function Navigation({ dest, onClose }) {
       t.along = null; setRoute(r); setError(''); gps.drive?.(r.line);
     } catch { if (turn === track.current.turn && gl.current) setError('Não consegui traçar o caminho agora. Tento de novo em instantes.'); }
   }, [dest]);
+
+  // Semáforos: busca por região, conforme a pessoa avança. Sem resposta, a rota segue sem eles
+  const stretch = route ? Math.floor((track.current.along || 0) / 5000) : 0;
+  useEffect(() => {
+    if (!route) { setSignals([]); return undefined; }
+    let on = true; let timer = null;
+    const cells = cellsAhead(route, stretch * 5000);
+    const show = () => setSignals(onRoute(route, nodesOf(cells)));
+    show();
+    const load = async () => { const got = await loadCells(cells); if (!on) return; if (got) show(); timer = setTimeout(load, 65000); };
+    load();
+    return () => { on = false; clearTimeout(timer); };
+  }, [route, stretch]);
+  const nextSignal = state && !state.out && !arrived ? signals.find((s) => s.at > state.along) : null;
+  const nextAt = nextSignal?.at;
+  useEffect(() => {
+    gl.current?.map.draw('semaforos', { type: 'FeatureCollection', features: nextAt === undefined ? [] : signals.filter((s) => s.at >= nextAt).map((s) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } })) });
+  }, [signals, nextAt, holders]);
+
+  // Guarda as paradas nos semáforos, se a pessoa escolheu. Sem internet, tenta de novo na próxima
+  const keep = useCallback(async (stop) => {
+    unsaved.current.push(stop);
+    const rows = unsaved.current; unsaved.current = [];
+    try { await api.insertMany('signal_stops', rows); } catch (e) { if (!e.code) unsaved.current.unshift(...rows); } // com código, o banco recusou: não adianta repetir
+  }, []);
 
   // Leva a seta e a câmera até a posição nova, sem pulos
   const glide = useCallback((to) => {
@@ -139,9 +173,14 @@ export default function Navigation({ dest, onClose }) {
       t.along = f.along;
       gl.current?.map.draw('rota', lineOf([[f.lng, f.lat], ...route.line.slice(f.index)]));
     }
-    setState({ ...ahead(route, f.along), out });
+    setState({ ...ahead(route, f.along), along: f.along, out });
+    if (out || pos.accuracy > 40) watcher.current.reset();
+    else if ((vehicle === 'carro' || vehicle === 'moto') && learning(user.id)) {
+      const stop = watcher.current.feed({ along: f.along, speed: pos.speed, heading: f.bearing, time: pos.time }, seen.current);
+      if (stop) keep(stop);
+    }
     glide(out ? { lat: pos.lat, lng: pos.lng, bearing: pos.heading ?? gl.current?.shown?.bearing ?? 0 } : f);
-  }, [pos, route, arrived, vehicle, dest, ask, glide]);
+  }, [pos, route, arrived, vehicle, dest, ask, glide, keep, user.id]);
 
   // Sem leitura nova do GPS (parado), a tentativa também precisa acontecer
   useEffect(() => {
@@ -165,7 +204,7 @@ export default function Navigation({ dest, onClose }) {
       <div ref={box} className="nav-map" role="application" aria-label={`Mapa da rota até ${dest.name}`} />
       <div className="nav-top">
         {arrived ? <><Flag aria-hidden size={34} /><p role="status"><strong>Você chegou</strong><span>{dest.name}</span></p></>
-          : state && !state.out ? <><Turn aria-hidden size={38} /><p><strong>{fmtMeters(state.distance)}</strong><span>{instruction(state.next)}</span></p></>
+          : state && !state.out ? <><Turn aria-hidden size={38} /><p><strong>{fmtMeters(state.distance)}</strong><span>{instruction(state.next)}</span>{nextSignal && nextAt - state.along <= 400 && <span className="nav-signal"><i aria-hidden><b /><b /><b /></i>{nextAt - state.along < 20 ? 'No semáforo' : `Semáforo em ${fmtMeters(nextAt - state.along)}`}</span>}</p></>
             : <><Arrow aria-hidden size={30} /><p role="status"><strong>{state?.out ? 'Fora do caminho' : pos ? 'Traçando o caminho…' : 'Procurando você…'}</strong><span>{state?.out ? 'Procurando outro caminho' : dest.name}</span></p></>}
       </div>
       {free && !arrived && <button type="button" className="btn nav-center" onClick={center}><LocateFixed aria-hidden size={20} /> Centralizar</button>}

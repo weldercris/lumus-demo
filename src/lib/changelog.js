@@ -1,5 +1,9 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.26', date: '2026-12-26', title: 'Semáforos na rota', items: [
+    'A rota mostra os semáforos do caminho no mapa e avisa a distância até o próximo. Onde o mapa ainda não conhece um semáforo, ele não aparece.',
+    'Em Localização, ligue Anotar minhas paradas nos semáforos para o Lumus começar a aprender quanto tempo você espera em cada um. Vem desligado, só você vê e dá para apagar tudo.',
+  ] },
   { version: '2.25', date: '2026-12-26', title: 'Tema escuro, rota em tela cheia e responder mensagem', items: [
     'Tema escuro: escolha em Ajustes, em Aparência, ou deixe igual ao aparelho. O mapa pode ter um tema só dele.',
     'Na rota, o botão de tela cheia deixa só o mapa, a próxima curva e o tempo que falta.',

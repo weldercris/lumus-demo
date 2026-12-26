@@ -143,6 +143,7 @@ export function seed() {
       task(deployer, { from_agent: helper.id, by_agent: true, title: 'Publicar a versão nova', details: 'Rodar os testes antes.', status: 'aprovar' }), task(helper, { title: 'Pesquisar passeios para as férias', status: 'duvida', note: 'Preferem trilha ou barco?' }),
       task(helper, { title: 'Organizar a lista de compras', status: 'fazendo' }), task(helper, { title: 'Resumir a semana', urgent: true }), task(helper, { title: 'Comparar planos de internet', status: 'entregue', note: 'O plano atual ainda é o mais barato.' }),
     ],
+    signal_stops: [[1, 34], [1, 21], [2, 48], [3, 12]].map(([signal_id, wait], i) => row({ signal_id, heading: 90, gap: 10, stopped_at: ago((i + 1) * DAY), left_at: new Date(Date.parse(ago((i + 1) * DAY)) + wait * 1000).toISOString() })),
     telegram_links: [], push_subscriptions: [],
   };
 }

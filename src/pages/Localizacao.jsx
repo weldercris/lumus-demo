@@ -9,6 +9,7 @@ import { useConfirm } from '../components/Confirm.jsx';
 import { addressText } from '../lib/route.js';
 import Avatar from '../components/Avatar.jsx';
 import Map from '../components/Map.jsx';
+import SignalLearning from '../components/SignalLearning.jsx';
 import Navigation from '../components/Navigation.jsx';
 import PlaceForm from '../components/PlaceForm.jsx';
 import TripForm from '../components/TripForm.jsx';
@@ -109,6 +110,8 @@ export default function Localizacao() {
       </section>
 
       <Link to="/automacoes" className="btn ghost"><Zap aria-hidden size={18} /> Automações ao chegar ou sair</Link>
+
+      <SignalLearning confirm={confirm} />
 
       {past.length > 0 && <section>
         <h2>Últimos trajetos</h2>

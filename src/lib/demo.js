@@ -9,7 +9,7 @@ import { today } from './scope.js';
 
 const KEY = 'lumus-demo';
 const WHO = 'lumus-demo-pessoa';
-const VERSION = 5; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
+const VERSION = 6; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const now = () => new Date().toISOString();
 const fail = (message, code) => { throw Object.assign(new Error(message), { code }); };
@@ -41,7 +41,7 @@ const nameOf = (id) => t('profiles').find((p) => p.id === id)?.name;
 // Quem vê o quê (com banco, isto é regra dele)
 const BY_USER = ['preferences', 'telegram_links', 'push_subscriptions', 'notifications', 'assistants', 'assistant_access', 'assistant_log', 'active_tabs'];
 const CLOCK = ['alarms', 'timers'];
-const BY_OWNER = ['office_agents', 'office_tasks', 'place_rules', 'scheduled_messages'];
+const BY_OWNER = ['office_agents', 'office_tasks', 'place_rules', 'scheduled_messages', 'signal_stops'];
 const visible = (table, r, me) => (CLOCK.includes(table) ? r.owner_id === me || r.other_id === me : BY_USER.includes(table) ? r.user_id === me : BY_OWNER.includes(table) ? r.owner_id === me : r.owner_id === me || r.visibility !== 'private');
 
 const plus = (date, step) => { const d = new Date(`${date}T12:00:00`); const day = d.getDate(); if (step === 'daily') d.setDate(day + 1); else if (step === 'weekly') d.setDate(day + 7); else { d.setMonth(d.getMonth() + (step === 'yearly' ? 12 : 1)); if (d.getDate() !== day) d.setDate(0); } return d.toLocaleDateString('sv'); };
@@ -188,6 +188,8 @@ const rpc = {
   },
   telegram_code: () => { const me = demoUser(); if (!t('telegram_links').some((l) => l.user_id === me)) t('telegram_links').push({ user_id: me, chat_id: 1 }); return crypto.randomUUID().slice(0, 8).toUpperCase(); },
   test_notification: () => { notify(demoUser(), 'Aviso de teste', 'Os avisos estão funcionando.', '/avisos'); return null; },
+  signal_summary: () => { const mine = t('signal_stops').filter((r) => r.owner_id === demoUser()); return { stops: mine.length, signals: new Set(mine.map((r) => r.signal_id)).size }; },
+  signal_forget: () => { state.db.signal_stops = t('signal_stops').filter((r) => r.owner_id !== demoUser()); return null; },
   chat_read: ({ p_with }) => { t('messages').forEach((m) => { if (m.sender_id === p_with) m.read_at ||= now(); }); return null; },
 
   // ---- Trajetos ----

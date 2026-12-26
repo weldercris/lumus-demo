@@ -59,6 +59,15 @@ const styleOf = (c) => ({
   ],
 });
 
+// Desenho do semáforo, igual nos dois temas. Dobro do tamanho, para telas de celular
+function signalImage() {
+  const c = document.createElement('canvas'); c.width = 44; c.height = 80;
+  const x = c.getContext('2d');
+  x.beginPath(); x.roundRect(3, 3, 38, 74, 14); x.fillStyle = '#1B1840'; x.fill(); x.lineWidth = 5; x.strokeStyle = '#FFFFFF'; x.stroke();
+  ['#FF5A4F', '#FFC53D', '#3DD68C'].forEach((color, i) => { x.beginPath(); x.arc(22, 19 + i * 21, 8, 0, 2 * Math.PI); x.fillStyle = color; x.fill(); });
+  return x.getImageData(0, 0, 44, 80);
+}
+
 export const EMPTY = { type: 'FeatureCollection', features: [] };
 export const lineOf = (coordinates) => (coordinates.length > 1 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } } : EMPTY);
 export function circleOf({ lat, lng, radius }) {
@@ -67,8 +76,9 @@ export function circleOf({ lat, lng, radius }) {
   return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
 }
 
+// signals: camada dos semáforos, desenhada com draw('semaforos', pontos).
 // lines: { nome: { color, width, opacity } } vira uma linha com contorno, abaixo dos nomes. draw(nome, dados) desenha
-export function createMap(container, { lines = {}, area = '#2B44B8', ...options }) {
+export function createMap(container, { lines = {}, area = '#2B44B8', signals = false, ...options }) {
   const layersOf = (c) => {
     const round = { 'line-join': 'round', 'line-cap': 'round' };
     const extra = [
@@ -81,12 +91,12 @@ export function createMap(container, { lines = {}, area = '#2B44B8', ...options 
     ];
     const { layers } = styleOf(c);
     const at = layers.findIndex((l) => l.id === 'nome-rua');
-    return [...layers.slice(0, at), ...extra, ...layers.slice(at)];
+    return [...layers.slice(0, at), ...extra, ...layers.slice(at), ...(signals ? [{ id: 'semaforos', type: 'symbol', source: 'semaforos', minzoom: 13, layout: { 'icon-image': 'semaforo', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: {} }] : [])];
   };
   let ready = false;
   let now = palette();
   const style = styleOf(now);
-  for (const id of ['area', ...Object.keys(lines)]) style.sources[id] = { type: 'geojson', data: EMPTY };
+  for (const id of ['area', ...Object.keys(lines), ...(signals ? ['semaforos'] : [])]) style.sources[id] = { type: 'geojson', data: EMPTY };
   const map = new GlMap({ container, style: { ...style, layers: layersOf(now) }, attributionControl: { compact: false }, center: [-47.9, -15.8], zoom: 3, maxZoom: 19, ...options });
   // Trocar o tema só repinta: as ruas já carregadas continuam na tela
   const paint = () => {
@@ -99,7 +109,7 @@ export function createMap(container, { lines = {}, area = '#2B44B8', ...options 
   const stop = onTheme(paint);
   // Os dados podem chegar antes de o mapa abrir: guarda e desenha quando der
   const waiting = {};
-  map.once('style.load', () => { ready = true; for (const [id, data] of Object.entries(waiting)) map.getSource(id)?.setData(data); paint(); });
+  map.once('style.load', () => { ready = true; if (signals) map.addImage('semaforo', signalImage(), { pixelRatio: 2 }); for (const [id, data] of Object.entries(waiting)) map.getSource(id)?.setData(data); paint(); });
   // Abriu sem internet: o mapa não busca as ruas de novo sozinho
   let retry = null; let gone = false;
   map.on('error', (e) => { if (e.sourceId === 'mapa' && !map.getSource('mapa')?.tiles && !retry && !gone) retry = setTimeout(() => { retry = null; map.getSource('mapa')?.setUrl(TILES); }, 5000); });

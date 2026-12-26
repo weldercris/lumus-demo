@@ -11,7 +11,7 @@ export const STEPS = [
   { id: 'relogio', icon: 'relogio', color: '#1B1840', to: '/relogio', need: 'member', write: true, title: 'Relógio', text: 'Alarmes, temporizador e cronômetro.',
     points: ['Escolha os dias, o som e por quanto tempo adiar.', 'Use o modo Cabeceira para acordar com a tela acesa.', ['Crie um alarme só para a outra pessoa ou para os dois.', 'partner']] },
   { id: 'localizacao', icon: 'localizacao', color: '#A3361F', to: '/localizacao', need: 'member', write: true, title: 'Localização', text: 'Rotas e trajetos no mapa, sem sair do Lumus.',
-    points: ['Guarde seus lugares, com o endereço preenchido pelo CEP.', 'Abra a rota com o caminho, a distância e o tempo.', ['Compartilhe o trajeto ao vivo. A outra pessoa é avisada quando você chega.', 'partner']] },
+    points: ['Guarde seus lugares, com o endereço preenchido pelo CEP.', 'Abra a rota com o caminho, a distância, o tempo e os semáforos.', ['Compartilhe o trajeto ao vivo. A outra pessoa é avisada quando você chega.', 'partner']] },
   { id: 'automacoes', icon: 'automacoes', color: '#5B3FA8', to: '/automacoes', need: 'partner', write: true, title: 'Automações', text: 'Mensagens que o Lumus manda por você.',
     points: ['Por horário, nos dias que você escolher.', 'Por lugar, ao chegar ou sair.'] },
   { id: 'areas', icon: 'areas', color: '#8A5A00', to: '/areas', need: 'member', write: true, title: 'Áreas', text: 'Cada parte da sua vida em um lugar: saúde, casa, trabalho, leituras e o que mais você criar.',
