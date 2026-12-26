@@ -11,6 +11,7 @@ import { useSession } from '../session.js';
 import { byDay, timeText } from '../lib/calendar.js';
 import { areaHref, shownAreas } from '../lib/areas.js';
 import { useChat } from '../lib/chat.js';
+import { markTour, tourSeen } from '../lib/tour.js';
 import { monthSummary, real } from '../lib/finance.js';
 import { DayCards, Tile } from '../components/DayCards.jsx';
 
@@ -21,6 +22,7 @@ export default function Hoje() {
   const { unread: chat } = useChat();
   const on = (area) => Boolean(areas[area] && !areas[area].hidden); // apagada ou oculta não aparece
   const [fail, setFail] = useState('');
+  const [toured, setToured] = useState(() => tourSeen(user.id));
   const sources = {
     chores: useRows('chores'), tasks: useRows('tasks'), bills: useRows('bills'),
     appointments: useRows('appointments'), important_dates: useRows('important_dates'),
@@ -107,6 +109,7 @@ export default function Hoje() {
           <h1>Oi, {user.name}</h1>
         </div>
       </header>
+      {!toured && <div className="notice tour-hint"><Link to="/tour">Conheça tudo o que dá para fazer no Lumus: faça o tour.</Link><button type="button" className="link" onClick={() => { markTour(user.id); setToured(true); }}>Agora não</button></div>}
       {(fail || loadError) && <p role="alert" className="error">{fail || loadError}</p>}
       {loading ? <p className="muted">Carregando…</p> : (
         <>

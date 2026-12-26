@@ -1,5 +1,10 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.24', date: '2026-12-26', title: 'Tour do Lumus', items: [
+    'O Tour mostra tudo o que dá para fazer no Lumus, uma parte por vez, com um botão para abrir cada uma.',
+    'O que não está disponível para você aparece com um cadeado e o motivo, como conta convidada, falta de dupla ou licença inativa.',
+    'Abra o Tour em Mais, no celular, ou em Ajustes e Novidades. Contas convidadas têm o Tour no menu.',
+  ] },
   { version: '2.23', date: '2026-12-26', title: 'Relógio: alarmes, temporizador e cronômetro', items: [
     'A tela Relógio tem alarmes, temporizador e cronômetro. No computador, ela fica no topo; no celular, em Mais.',
     'Crie um alarme só para você, só para a outra pessoa ou para os dois. Quem recebe é avisado e pode desligar o seu.',

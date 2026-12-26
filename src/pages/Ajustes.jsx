@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Compass } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { api, isDemo, supabase } from '../lib/api.js';
 import DemoPeople from '../components/DemoPeople.jsx';
@@ -70,6 +71,7 @@ export default function Ajustes() {
   return (
     <>
       <h1>Ajustes e acessos</h1>
+      <Link className="btn ghost tour-link" to="/tour"><Compass aria-hidden size={20} /> Fazer o tour do Lumus</Link>
       {msg && <p role="status" className="notice saved">{msg}</p>}
 
       {isDemo && <DemoPeople />}

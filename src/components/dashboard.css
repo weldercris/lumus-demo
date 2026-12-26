@@ -42,3 +42,4 @@
   main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   main:has(.chat) { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
+.tour-hint { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }

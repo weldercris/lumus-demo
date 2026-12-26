@@ -174,6 +174,7 @@ dialog.confirm h2 { margin: 0; overflow-wrap: anywhere; }
 .fold .fold .fold-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); align-items: center; padding: 4px 0 16px; }
 .fold .panel { background: var(--bg); }
 .fold .switch { padding: 0; min-height: 48px; }
+.tour-link { align-self: flex-start; }
 .saved { position: sticky; top: 72px; z-index: 1; }
 
 /* Escolha do ícone da área e atalho para gerenciar */

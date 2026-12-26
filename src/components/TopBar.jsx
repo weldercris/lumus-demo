@@ -18,7 +18,7 @@ export default function TopBar({ areas, unread, notices, guest, admin, photo }) 
   const more = useRef(null);
   const [fit, setFit] = useState(Infinity);
   const [open, setOpen] = useState(false);
-  const items = guest ? [['/mensagens', 'Mensagens', 'mensagens']] : [['/', 'Hoje', 'hoje'], ['/agenda', 'Agenda', 'agenda'], ['/mensagens', 'Mensagens', 'mensagens'], ['/localizacao', 'Localização', 'localizacao'], ...areas];
+  const items = guest ? [['/mensagens', 'Mensagens', 'mensagens'], ['/tour', 'Tour', 'tour']] : [['/', 'Hoje', 'hoje'], ['/agenda', 'Agenda', 'agenda'], ['/mensagens', 'Mensagens', 'mensagens'], ['/localizacao', 'Localização', 'localizacao'], ...areas];
   const names = items.map((i) => i[1]).join('|');
 
   // Uma linha só: o que quebraria para baixo vai para o menu Mais

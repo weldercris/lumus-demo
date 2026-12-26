@@ -10,6 +10,7 @@ import Hoje from './pages/Hoje.jsx';
 import Areas from './pages/Areas.jsx';
 import Area from './pages/Area.jsx';
 import Agenda from './pages/Agenda.jsx';
+import Tour from './pages/Tour.jsx';
 import Relogio from './pages/Relogio.jsx';
 import Ringing from './components/Ringing.jsx';
 import { ClockProvider } from './lib/clock.js';
@@ -121,6 +122,7 @@ export default function App() {
             <Routes>
               <Route path="/mensagens" element={<Mensagens />} />
               <Route path="/ajustes" element={<Convidado />} />
+              <Route path="/tour" element={<Tour />} />
               <Route path="*" element={<Navigate to="/mensagens" replace />} />
             </Routes>
           </Layout>
@@ -157,6 +159,7 @@ export default function App() {
           <Route path="/escritorio" element={<ToTasks />} />
           <Route path="/avisos" element={<Avisos />} />
           <Route path="/ajustes" element={<Ajustes />} />
+          <Route path="/tour" element={<Tour />} />
           <Route path="/novidades" element={<Novidades />} />
           <Route path="/usuarios" element={<Usuarios />} />
           <Route path="/resumo" element={<Resumo />} />
