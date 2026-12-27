@@ -1,5 +1,9 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.28', date: '2026-12-26', title: 'Semáforos vistos de mais longe', items: [
+    'Na rota, o aviso do próximo semáforo aparece a partir de 1 km, e os semáforos do caminho continuam no mapa quando você afasta o zoom.',
+    'Os semáforos da rota agora vêm de uma lista do próprio Lumus, com o Brasil todo. Antes, o serviço que informava onde eles ficam podia recusar o pedido, e nenhum aparecia.',
+  ] },
   { version: '2.27', date: '2026-12-26', title: 'Tour guiado e mapa que volta sozinho', items: [
     'O Tour agora leva você a cada tela do Lumus e destaca o botão certo, com uma explicação curta. Toque no destaque ou em Próximo para seguir.',
     'Dá para pular uma parte, sair a qualquer momento e continuar depois de onde parou. Nada é criado nem apagado durante o tour.',

@@ -58,3 +58,5 @@ Nunca coloque chave secreta em variável `VITE_`: ela vai para o navegador.
 ## Licença
 
 MIT. Veja [LICENSE](LICENSE).
+
+A lista de semáforos em `public/sinais` não é MIT: vem do OpenStreetMap (© colaboradores do OpenStreetMap, por Geofabrik), com licença [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).

@@ -91,7 +91,7 @@ export function createMap(container, { lines = {}, area = '#2B44B8', signals = f
     ];
     const { layers } = styleOf(c);
     const at = layers.findIndex((l) => l.id === 'nome-rua');
-    return [...layers.slice(0, at), ...extra, ...layers.slice(at), ...(signals ? [{ id: 'semaforos', type: 'symbol', source: 'semaforos', minzoom: 13, layout: { 'icon-image': 'semaforo', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: {} }] : [])];
+    return [...layers.slice(0, at), ...extra, ...layers.slice(at), ...(signals ? [{ id: 'semaforos', type: 'symbol', source: 'semaforos', minzoom: 10, layout: { 'icon-image': 'semaforo', 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.3, 13, 0.5, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: {} }] : [])];
   };
   let ready = false;
   let now = palette();

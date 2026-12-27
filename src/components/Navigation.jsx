@@ -230,7 +230,7 @@ export default function Navigation({ dest, onClose }) {
       <div ref={box} className="nav-map" role="application" aria-label={`Mapa da rota até ${dest.name}`} />
       <div className="nav-top">
         {arrived ? <><Flag aria-hidden size={34} /><p role="status"><strong>Você chegou</strong><span>{dest.name}</span></p></>
-          : state && !state.out ? <><Turn aria-hidden size={38} /><p><strong>{fmtMeters(state.distance)}</strong><span>{instruction(state.next)}</span>{nextSignal && nextAt - state.along <= 400 && <span className="nav-signal"><i aria-hidden><b /><b /><b /></i>{nextAt - state.along < 20 ? 'No semáforo' : `Semáforo em ${fmtMeters(nextAt - state.along)}`}</span>}</p></>
+          : state && !state.out ? <><Turn aria-hidden size={38} /><p><strong>{fmtMeters(state.distance)}</strong><span>{instruction(state.next)}</span>{nextSignal && nextAt - state.along <= 1000 && <span className="nav-signal"><i aria-hidden><b /><b /><b /></i>{nextAt - state.along < 20 ? 'No semáforo' : `Semáforo em ${fmtMeters(nextAt - state.along)}`}</span>}</p></>
             : <><Arrow aria-hidden size={30} /><p role="status"><strong>{state?.out ? 'Fora do caminho' : pos ? 'Traçando o caminho…' : 'Procurando você…'}</strong><span>{state?.out ? 'Procurando outro caminho' : dest.name}</span></p></>}
       </div>
       {free && !arrived && <button type="button" className="btn nav-center" onClick={center}><LocateFixed aria-hidden size={20} /> Centralizar</button>}

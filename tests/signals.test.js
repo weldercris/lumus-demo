@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { prepare } from '../src/lib/route.js';
-import { cellsAhead, onRoute, stopWatcher } from '../src/lib/signals.js';
+import { cellOf, cellsAhead, loadCells, nodesOf, onRoute, stopWatcher } from '../src/lib/signals.js';
 
 const M = 1 / 111320; // um metro em graus, na linha do equador
 const line = (pts) => prepare({ geometry: { coordinates: pts.map(([x, y]) => [x * M, y * M]) }, distance: 0, duration: 0, legs: [{ steps: [] }] });
@@ -16,10 +17,39 @@ test('quem passa duas vezes pelo mesmo semáforo encontra os dois', () => {
   assert.deepEqual(onRoute(line([[0, 0], [300, 0], [300, 200], [100, 200], [100, -100]]), [node(1, 100, 0)]).map((s) => Math.round(s.at)), [100, 900]);
 });
 test('regiões do caminho, sem pular nenhuma e só até 15 km', () => {
-  const far = line([[0, 100], [60000, 100]]);
-  const cells = cellsAhead(prepare({ geometry: { coordinates: [[0.01, 0.01], [0.12, 0.01]] }, distance: 0, duration: 0, legs: [{ steps: [] }] }));
-  assert.deepEqual(cells, ['0|0', '0|1', '0|2']);
+  const far = line([[0, 100], [90000, 100]]);
+  const cells = cellsAhead(prepare({ geometry: { coordinates: [[0.45, 0.01], [0.55, 0.01]] }, distance: 0, duration: 0, legs: [{ steps: [] }] }));
+  assert.deepEqual(cells, ['0_0', '0_1']);
   assert.ok(cellsAhead(far).length <= 1);
+});
+test('lista por região: lê uma vez, tenta de novo o que falhou e não pede região sem semáforo', async () => {
+  const real = globalThis.fetch; const asked = []; let down = true;
+  globalThis.fetch = async (url) => {
+    asked.push(url);
+    if (url.endsWith('indice.json')) return Response.json({ regioes: ['0_0'] });
+    return down ? new Response('', { status: 503 }) : Response.json([7, 1234567, -2345678]);
+  };
+  try {
+    assert.equal(await loadCells(['0_0']), false);
+    down = false;
+    assert.equal(await loadCells(['0_0', '9_9']), true);
+    assert.deepEqual(nodesOf(['0_0', '9_9']), [[7, 12.34567, -23.45678]]);
+    assert.equal(await loadCells(['0_0', '9_9']), false);
+    assert.deepEqual(asked, ['/sinais/indice.json', '/sinais/0_0.json', '/sinais/0_0.json']);
+  } finally { globalThis.fetch = real; }
+});
+test('lista do Brasil: índice bate com os arquivos, e cada ponto está na região certa', () => {
+  const read = (f) => JSON.parse(readFileSync(`public/sinais/${f}`, 'utf8'));
+  const { regioes, total } = read('indice.json'); let sum = 0;
+  assert.deepEqual(readdirSync('public/sinais').filter((f) => f !== 'indice.json').map((f) => f.slice(0, -5)).sort(), regioes);
+  for (const c of regioes) {
+    const list = read(`${c}.json`); assert.equal(list.length % 3, 0); sum += list.length / 3;
+    const [y, x] = c.split('_').map((n) => n / 2);
+    for (let i = 0; i < list.length; i += 3) assert.ok(list[i] > 0 && list[i + 1] / 1e5 >= x - 1e-5 && list[i + 1] / 1e5 <= x + 0.50001 && list[i + 2] / 1e5 >= y - 1e-5 && list[i + 2] / 1e5 <= y + 0.50001, c);
+  }
+  assert.equal(sum, total);
+  // Capitais das cinco partes do país
+  for (const p of [[-46.65, -23.55], [-38.5, -12.97], [-51.2, -30.03], [-47.9, -15.8], [-60.02, -3.1]]) assert.ok(regioes.includes(cellOf(p)), String(p));
 });
 
 const signals = [{ id: 7, at: 500 }, { id: 8, at: 700 }];

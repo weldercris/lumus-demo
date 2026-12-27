@@ -1,15 +1,12 @@
-// Semáforos do caminho: onde estão (OpenStreetMap, pela Overpass) e as paradas neles. Só contas, sem tela
-const API = 'https://overpass-api.de/api/interpreter';
-const CELL = 0.05; // graus, uns 5 km: o serviço recebe a região, nunca o caminho nem o endereço
+// Semáforos do caminho: onde estão (lista própria em public/sinais, tirada do OpenStreetMap por scripts/semaforos.mjs) e as paradas neles. Só contas, sem tela
+const CELL = 0.5; // graus, uns 55 km: cada região é um arquivo
 const AHEAD = 15000; // metros à frente
-const KEEP = 30 * 86400000;
-const KEY = 'lumus-sinais';
-const MAX_CELLS = 40;
+const NEAR = 0.005; // graus, uns 500 m: separa os pontos para achar depressa os de perto
 const ON_ROAD = 5; // o ponto do semáforo fica na própria rua; mais longe é o da rua que cruza
 const SAME = 40; // pontos do mesmo cruzamento
 const R = Math.PI / 180;
 
-const cellOf = ([lng, lat]) => `${Math.floor(lat / CELL)}|${Math.floor(lng / CELL)}`;
+export const cellOf = ([lng, lat]) => `${Math.floor(lat / CELL)}_${Math.floor(lng / CELL)}`;
 export function cellsAhead(route, along = 0) {
   const out = new Set();
   let last = null;
@@ -23,43 +20,44 @@ export function cellsAhead(route, along = 0) {
   return [...out];
 }
 
-let memory = null; // { região: { at, nodes: [[id, lng, lat]] } }
-const store = () => { if (!memory) { try { memory = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { memory = {}; } } return memory; };
-const fresh = (c) => c && Date.now() - c.at < KEEP;
-const failed = {}; // quando deu errado, por região: espera um minuto
+const loaded = {}; // { região: [[id, lng, lat]] }, enquanto o app está aberto
 const asking = {};
+let index = null; // regiões que têm semáforo
+const read = async (name) => { const r = await fetch(`/sinais/${name}.json`, { signal: AbortSignal.timeout(25000) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
 
-// Busca as regiões que faltam. true quando chegou alguma nova
+// Busca as regiões que faltam. true quando chegou alguma nova; o que falhar fica para a próxima chamada
 export async function loadCells(cells) {
-  const all = store();
-  const missing = cells.filter((c) => !fresh(all[c]) && !asking[c] && !(Date.now() - failed[c] < 60000)).slice(0, 12);
+  const missing = cells.filter((c) => !loaded[c] && !asking[c]);
   if (!missing.length) return false;
   missing.forEach((c) => { asking[c] = true; });
   try {
-    const box = (c) => { const [y, x] = c.split('|').map(Number); return [y * CELL, x * CELL, (y + 1) * CELL, (x + 1) * CELL].map((n) => n.toFixed(2)).join(); };
-    const query = `[out:json][timeout:20];(${missing.map((c) => `node[highway=traffic_signals](${box(c)});`).join('')});out skel qt;`;
-    const r = await fetch(`${API}?${new URLSearchParams({ data: query })}`, { signal: AbortSignal.timeout(25000) });
-    if (!r.ok) throw new Error(String(r.status));
-    const { elements, remark } = await r.json();
-    if (remark) throw new Error(remark); // o serviço desistiu no meio: a lista viria pela metade
-    missing.forEach((c) => { all[c] = { at: Date.now(), nodes: [] }; });
-    for (const n of elements) all[cellOf([n.lon, n.lat])]?.nodes.push([n.id, n.lon, n.lat]);
-    Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(MAX_CELLS).forEach((c) => { delete all[c]; });
-    try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* sem espaço: vale até fechar */ }
-    return true;
-  } catch { missing.forEach((c) => { failed[c] = Date.now(); }); return false; } finally { missing.forEach((c) => { delete asking[c]; }); }
+    index ||= new Set((await read('indice')).regioes);
+    const got = await Promise.allSettled(missing.map(async (c) => {
+      const list = index.has(c) ? await read(c) : [];
+      loaded[c] = Array.from({ length: list.length / 3 }, (_, i) => [list[i * 3], list[i * 3 + 1] / 1e5, list[i * 3 + 2] / 1e5]);
+    }));
+    return got.some((r) => r.status === 'fulfilled');
+  } catch { return false; } finally { missing.forEach((c) => { delete asking[c]; }); }
 }
-export const nodesOf = (cells) => cells.flatMap((c) => store()[c]?.nodes || []);
+export const nodesOf = (cells) => cells.flatMap((c) => loaded[c] || []);
 
 // Os semáforos em cima do caminho, em ordem: [{ id, at (metros), lng, lat }]. Um por cruzamento, o primeiro que a pessoa encontra
 export function onRoute(route, nodes) {
-  const hits = [];
+  const hits = []; const near = new Map(); const spot = (n) => Math.floor(n / NEAR);
+  for (const n of nodes) { const k = `${spot(n[1])}|${spot(n[2])}`; if (near.has(k)) near.get(k).push(n); else near.set(k, [n]); }
+  const pad = ON_ROAD / 50000; // folga em graus
+  const around = (a, b) => {
+    const out = []; const [x0, x1, y0, y1] = [Math.min(a[0], b[0]) - pad, Math.max(a[0], b[0]) + pad, Math.min(a[1], b[1]) - pad, Math.max(a[1], b[1]) + pad].map(spot);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > near.size) return nodes;
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push(...(near.get(`${x}|${y}`) || []));
+    return out;
+  };
   for (let i = 1; i < route.line.length; i++) {
     const [a, b] = [route.line[i - 1], route.line[i]];
     const kx = Math.cos(a[1] * R) * 111320; const ky = 111320;
     const dx = (b[0] - a[0]) * kx; const dy = (b[1] - a[1]) * ky; const len = dx * dx + dy * dy;
     if (!len) continue;
-    for (const [id, lng, lat] of nodes) {
+    for (const [id, lng, lat] of around(a, b)) {
       const px = (lng - a[0]) * kx; const py = (lat - a[1]) * ky;
       if (px < Math.min(0, dx) - ON_ROAD || px > Math.max(0, dx) + ON_ROAD || py < Math.min(0, dy) - ON_ROAD || py > Math.max(0, dy) + ON_ROAD) continue;
       const t = Math.max(0, Math.min(1, (px * dx + py * dy) / len));
