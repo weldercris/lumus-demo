@@ -1,6 +1,10 @@
 .tour { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 1040px; margin: 0 auto; }
 .tour header { display: flex; flex-direction: column; gap: 4px; }
 .tour-body { display: grid; gap: 20px; align-items: start; }
+.tour .tour-start { display: flex; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 12px 20px; background: var(--ink); color: #fff; }
+.tour-start h2 { margin: 0; }
+.tour-start .btn { border-color: var(--lime); }
+.tour-start .btn.ghost { color: #fff; }
 .tour-step { padding: 0 20px 20px; overflow: clip; }
 .tour-top { margin: 0 -20px; height: 128px; color: #fff; display: grid; place-items: center; position: relative; }
 .tour-top small { position: absolute; right: 16px; bottom: 10px; color: #fff; font-weight: 700; }

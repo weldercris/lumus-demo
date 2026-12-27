@@ -1,5 +1,11 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.27', date: '2026-12-26', title: 'Tour guiado e mapa que volta sozinho', items: [
+    'O Tour agora leva você a cada tela do Lumus e destaca o botão certo, com uma explicação curta. Toque no destaque ou em Próximo para seguir.',
+    'Dá para pular uma parte, sair a qualquer momento e continuar depois de onde parou. Nada é criado nem apagado durante o tour.',
+    'Em cada parte da lista do Tour, use Mostrar onde tocar para ver só aquela. Abra o Tour em Mais, no celular, ou em Ajustes e Novidades.',
+    'Na rota, se você mexer no mapa, ele volta sozinho para a sua posição 8 segundos depois de soltar a tela. Ao acompanhar o trajeto de alguém, volta em 15 segundos.',
+  ] },
   { version: '2.26', date: '2026-12-26', title: 'Semáforos na rota', items: [
     'A rota mostra os semáforos do caminho no mapa e avisa a distância até o próximo. Onde o mapa ainda não conhece um semáforo, ele não aparece.',
     'Em Localização, ligue Anotar minhas paradas nos semáforos para o Lumus começar a aprender quanto tempo você espera em cada um. Vem desligado, só você vê e dá para apagar tudo.',

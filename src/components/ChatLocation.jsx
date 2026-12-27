@@ -117,7 +117,7 @@ function TripView({ trip, text, onClose }) {
   return (
     <dialog ref={ref} className="confirm" onClose={onClose} aria-label={`Trajeto até ${trip.dest_name}`}>
       <h2>{who?.name || 'A outra pessoa'} a caminho de {trip.dest_name}</h2>
-      <Map label={`Mapa do trajeto até ${trip.dest_name}`} color="#2B44B8" area={dest} markers={[{ id: 'destino', ...dest, icon: 'destino', label: trip.dest_name }, ...(trip.lat == null ? [] : [{ id: 'pessoa', lat: trip.lat, lng: trip.lng, icon: trip.vehicle, label: who?.name }])]} />
+      <Map live label={`Mapa do trajeto até ${trip.dest_name}`} color="#2B44B8" area={dest} markers={[{ id: 'destino', ...dest, icon: 'destino', label: trip.dest_name }, ...(trip.lat == null ? [] : [{ id: 'pessoa', lat: trip.lat, lng: trip.lng, icon: trip.vehicle, label: who?.name }])]} />
       <p role="status">{text}</p>
       <div className="actions"><button type="button" className="btn" onClick={onClose}>Fechar</button></div>
     </dialog>

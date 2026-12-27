@@ -21,7 +21,7 @@ export default function SignalLearning({ confirm }) {
   return (
     <section>
       <h2>Semáforos</h2>
-      <label className="switch"><span>Anotar minhas paradas nos semáforos</span><input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setLearning(user.id, e.target.checked); }} /></label>
+      <label className="switch" data-guide="semaforos"><span>Anotar minhas paradas nos semáforos</span><input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setLearning(user.id, e.target.checked); }} /></label>
       <p className="muted">Com a rota aberta, de carro ou moto, o Lumus guarda qual foi o semáforo, de que lado você vinha, a distância até ele e a hora em que parou e andou. Só você vê, e cada parada some depois de 180 dias. Serve para, mais para a frente, estimar quanto falta para abrir.</p>
       {sum?.stops > 0 && <p>{many(sum.stops, 'parada anotada', 'paradas anotadas')} em {many(sum.signals, 'semáforo', 'semáforos')}. <button type="button" className="link danger" onClick={forget}>Apagar tudo</button></p>}
       {error && <p role="alert" className="error">{error}</p>}

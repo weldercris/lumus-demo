@@ -9,10 +9,10 @@ export default function Novidades() {
   return (
     <>
       <h1>Novidades</h1>
-      <Link className="btn ghost tour-link" to="/tour"><Compass aria-hidden size={20} /> Fazer o tour do Lumus</Link>
+      <Link className="btn ghost tour-link" data-guide="refazer-tour" to="/tour"><Compass aria-hidden size={20} /> Fazer o tour do Lumus</Link>
       <p className="muted">O que mudou no Lumus, da versão mais nova para a mais antiga.</p>
       {CHANGELOG.map((v) => (
-        <section key={v.version} className="panel release">
+        <section key={v.version} className="panel release" data-guide="novidade">
           <h2>{v.title}</h2>
           <small>Versão {v.version} · {fmtDate(v.date)}</small>
           <ul>{v.items.map((i) => <li key={i}>{i}</li>)}</ul>

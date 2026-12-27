@@ -27,7 +27,7 @@ function Connect({ ai, onClose }) {
 export default function AiLinks() {
   const [connecting, setConnecting] = useState(null);
   return (
-    <div className="ai-connect">
+    <div className="ai-connect" data-guide="ia-conectar">
       {AIS.map((ai) => <button key={ai.id} type="button" className="btn ghost" onClick={() => setConnecting(ai)}><Plus aria-hidden size={18} /> Conectar {ai.name}</button>)}
       {connecting && <Connect ai={connecting} onClose={() => setConnecting(null)} />}
     </div>

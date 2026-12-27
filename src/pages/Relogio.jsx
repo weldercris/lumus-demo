@@ -147,14 +147,14 @@ export default function Relogio() {
   return (
     <>
       <div className="banner" style={{ background: '#1B1840' }}><div><h1>Relógio</h1><p>{next ? `Próximo alarme às ${hourOf(next)}` : 'Alarmes, temporizador e cronômetro'}</p></div>
-        <button type="button" className="banner-btn" onClick={() => setNight(true)}><Moon aria-hidden size={18} /> Cabeceira</button></div>
+        <button type="button" className="banner-btn" data-guide="cabeceira" onClick={() => setNight(true)}><Moon aria-hidden size={18} /> Cabeceira</button></div>
       {(fail || error) && <p role="alert" className="error">{fail || error}</p>}
-      <div className="tabs clock-tabs" role="tablist" aria-label="Relógio">{TABS.map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => pick(id)}>{name}</button>)}</div>
+      <div className="tabs clock-tabs" data-guide="relogio-abas" role="tablist" aria-label="Relógio">{TABS.map(([id, name]) => <button key={id} type="button" role="tab" data-guide={`aba-${id}`} aria-selected={tab === id} onClick={() => pick(id)}>{name}</button>)}</div>
       {later.map((r) => <p key={r.id} className="notice snoozed"><span>{r.label || (r.kind === 'alarm' ? 'Alarme' : 'Temporizador')} adiado até {hourOf(r.ring_at)}</span><button type="button" className="link" onClick={() => answer(r, false)}>Cancelar</button></p>)}
       {tab === 'alarmes' && <Alarms {...shared} onOpen={(row) => setForm({ kind: 'alarm', row })} />}
       {tab === 'temporizador' && <Timers {...shared} onOpen={(row) => setForm({ kind: 'timer', row })} />}
       {tab === 'cronometro' && <Stopwatch userId={user.id} />}
-      {tab === 'alarmes' && <button type="button" className="add" onClick={() => setForm({ kind: 'alarm' })}><Plus aria-hidden size={18} /> Novo alarme</button>}
+      {tab === 'alarmes' && <button type="button" className="add" data-guide="novo-alarme" onClick={() => setForm({ kind: 'alarm' })}><Plus aria-hidden size={18} /> Novo alarme</button>}
       {tab === 'temporizador' && <button type="button" className="add" onClick={() => setForm({ kind: 'timer' })}><Plus aria-hidden size={18} /> Novo temporizador</button>}
       {tab !== 'cronometro' && !push && <div className="notice snoozed"><span>Sem os avisos ligados, só toca com o Lumus aberto neste aparelho.</span><button type="button" className="btn" onClick={() => run(async () => { await enablePush(); setPush(true); })}>Ligar avisos</button></div>}
       {tab !== 'cronometro' && <p className="muted clock-help">Com o Lumus aberto, toca sem parar até você responder. Fechado, chega um aviso com o som de notificação do aparelho, que se repete; no silencioso ou em Não perturbe, ele pode não soar. Para acordar, use o modo Cabeceira ou mantenha também o despertador do celular.</p>}

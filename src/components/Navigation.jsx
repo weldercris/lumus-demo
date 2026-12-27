@@ -7,6 +7,7 @@ import { ahead, findRoute, follow, instruction } from '../lib/route.js';
 import { EMPTY, circleOf, createMap, lineOf } from '../lib/mapStyle.js';
 import { isMapDark, setMapTheme, useTheme } from '../lib/theme.js';
 import { cellsAhead, learning, loadCells, nodesOf, onRoute, stopWatcher } from '../lib/signals.js';
+import { BACK_ROUTE, watchIdle } from '../lib/recenter.js';
 import { api } from '../lib/api.js';
 import { useSession } from '../session.js';
 
@@ -56,6 +57,8 @@ export default function Navigation({ dest, onClose }) {
   seen.current = signals;
   const track = useRef({ along: null, off: 0, asked: 0, turn: 0 });
   const following = useRef(true);
+  const idle = useRef(null);
+  const back = useRef(null); // volta a seguir a posição
 
   // O navegador não põe um dialog em tela cheia: vai o que está dentro. O iPhone não tem esse recurso, e lá só os painéis encolhem
   const native = () => body.current.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
@@ -81,9 +84,9 @@ export default function Navigation({ dest, onClose }) {
     new Marker({ element: flag }).setLngLat([dest.lng, dest.lat]).addTo(map);
     gl.current = { map, puck: new Marker({ element: me, rotationAlignment: 'map', pitchAlignment: 'map' }), shown: null, frame: 0 };
     map.draw('area', circleOf(dest));
-    map.on('movestart', (e) => { if (e.originalEvent) { following.current = false; setFree(true); } });
+    idle.current = watchIdle({ map, el: box.current, ms: BACK_ROUTE, onAway: () => { following.current = false; setFree(true); }, onBack: () => back.current(), onTap: () => back.current() });
     setHolders({ flag, me });
-    return () => { cancelAnimationFrame(gl.current.frame); map.remove(); gl.current = null; };
+    return () => { idle.current.stop(); cancelAnimationFrame(gl.current.frame); cancelAnimationFrame(gl.current.turn); map.remove(); gl.current = null; };
   }, [dest]);
 
   // GPS e tela acesa enquanto a rota está aberta
@@ -138,6 +141,20 @@ export default function Navigation({ dest, onClose }) {
     try { await api.insertMany('signal_stops', rows); } catch (e) { if (!e.code) unsaved.current.unshift(...rows); } // com código, o banco recusou: não adianta repetir
   }, []);
 
+  // Câmera em cima da seta, que fica na parte de baixo, para sobrar rua à frente. Voltando de um passeio pelo mapa, chega aos poucos
+  const aim = useCallback((now = performance.now()) => {
+    const g = gl.current; if (!g?.shown || !following.current || idle.current.busy()) return;
+    const to = { lng: g.shown.lng, lat: g.shown.lat, bearing: g.shown.bearing, pitch: 55, zoom: 17 };
+    if (g.back) {
+      const k = Math.min(1, Math.max(0, (now - g.back.began) / 800)); const s = k * k * (3 - 2 * k); const { from } = g.back;
+      const spin = ((to.bearing - from.bearing + 540) % 360 + 360) % 360 - 180;
+      for (const x of ['lng', 'lat', 'pitch', 'zoom']) to[x] = from[x] + (to[x] - from[x]) * s;
+      to.bearing = from.bearing + spin * s;
+      if (k === 1) g.back = null;
+    }
+    g.map.jumpTo({ center: [to.lng, to.lat], bearing: to.bearing, pitch: to.pitch, zoom: to.zoom, padding: { top: box.current.clientHeight * 0.4, bottom: 0, left: 0, right: 0 } });
+  }, []);
+
   // Leva a seta e a câmera até a posição nova, sem pulos
   const glide = useCallback((to) => {
     const g = gl.current; if (!g) return;
@@ -149,12 +166,11 @@ export default function Navigation({ dest, onClose }) {
       const k = span ? Math.min(1, Math.max(0, (now - began) / span)) : 1;
       g.shown = { lng: from.lng + (to.lng - from.lng) * k, lat: from.lat + (to.lat - from.lat) * k, bearing: from.bearing + spin * k };
       g.puck.setLngLat([g.shown.lng, g.shown.lat]).setRotation(g.shown.bearing);
-      // A seta fica na parte de baixo, para sobrar rua à frente
-      if (following.current) g.map.jumpTo({ center: [g.shown.lng, g.shown.lat], bearing: g.shown.bearing, pitch: 55, zoom: 17, padding: { top: box.current.clientHeight * 0.4, bottom: 0, left: 0, right: 0 } });
+      aim(now);
       if (k < 1) g.frame = requestAnimationFrame(draw);
     };
     draw(began);
-  }, []);
+  }, [aim]);
 
   useEffect(() => {
     if (!pos || arrived) return;
@@ -194,7 +210,17 @@ export default function Navigation({ dest, onClose }) {
 
   const change = (v) => { setVehicle(v); localStorage.setItem(LAST, v); setRoute(null); setState(null); track.current.along = null; if (pos) ask(pos, v); };
   const share = async () => { setBusy(true); setNote(''); try { await start(dest, vehicle, pos); setShared(true); } catch (e) { setNote(e.message); } setBusy(false); };
-  const center = () => { following.current = true; setFree(false); if (gl.current?.shown) glide(gl.current.shown); };
+  const center = () => {
+    const g = gl.current; idle.current?.reset();
+    following.current = true; setFree(false);
+    if (!g?.shown) return; // ainda sem posição: a primeira leitura já centraliza
+    const c = g.map.getCenter();
+    g.back = calm() ? null : { began: performance.now(), from: { lng: c.lng, lat: c.lat, bearing: g.map.getBearing(), pitch: g.map.getPitch(), zoom: g.map.getZoom() } };
+    cancelAnimationFrame(g.turn);
+    const step = (now) => { aim(now); if (g.back && following.current) g.turn = requestAnimationFrame(step); };
+    step(performance.now());
+  };
+  back.current = () => { if (!arrived) center(); }; // depois de chegar, o mapa fica onde a pessoa deixou
   const name = partner?.name || 'a outra pessoa';
   const slim = full && !arrived;
   const Turn = state && turnIcon(state.next);

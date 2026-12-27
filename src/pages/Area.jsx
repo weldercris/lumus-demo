@@ -81,7 +81,7 @@ export default function Area({ fixed }) {
         {loaded && actions.length > 0 && <button role="tab" aria-selected={onBoard} onClick={() => openTab()}>Quadro</button>}
         {/* Uma aba só não precisa de nome */}
         {loaded && (sources.length > 1 || actions.length > 0) && sources.map((s) => <button key={s.tab} role="tab" aria-selected={!onBoard && s === current} onClick={() => openTab(s.tab)}>{s.label}</button>)}
-        <button className="new" onClick={() => setEditing(null)}><Plus aria-hidden size={18} /> Novo tópico</button>
+        <button className="new" data-guide="novo-topico" onClick={() => setEditing(null)}><Plus aria-hidden size={18} /> Novo tópico</button>
         {(active.length > 0 || topics.length > 0) && <button className="new" onClick={() => setManaging(true)}><SlidersHorizontal aria-hidden size={18} /> Gerenciar tópicos</button>}
       </div>
       {(error || activeTabs.error || free.error) && <p role="alert" className="error">{error || activeTabs.error || free.error}</p>}

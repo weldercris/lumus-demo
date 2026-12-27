@@ -15,7 +15,7 @@ export function DayCards({ days, now }) {
     setCurrent(end ? days.length - 1 : Math.round(el.scrollLeft / (el.firstChild.offsetWidth + 12)));
   };
   return (
-    <div className="days">
+    <div className="days" data-guide="dias">
       <div className="days-row" ref={box} onScroll={onScroll} tabIndex={0} role="group" aria-label="Seus próximos dias">
         {days.map(({ day, list }) => (
           <article key={day} className="day-card">

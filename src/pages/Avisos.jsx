@@ -26,7 +26,7 @@ export default function Avisos() {
       <h1>Avisos</h1>
       {error && <p role="alert" className="error">{error}</p>}
       {failed && <p role="alert" className="error">{failed}</p>}
-      {rows?.length > 0 && <div className="tabs">
+      {rows?.length > 0 && <div className="tabs" data-guide="avisos-acoes">
         {old < rows.length && <button type="button" className="new" disabled={busy} onClick={() => run(markAllRead, 'Não consegui marcar os avisos. Tente de novo.')}><CheckCheck aria-hidden size={18} /> Marcar todos como lidos</button>}
         {old > 0 && <button type="button" className="new" disabled={busy} onClick={clear}><Trash2 aria-hidden size={18} /> Apagar lidos ({old})</button>}
       </div>}

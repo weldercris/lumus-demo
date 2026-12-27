@@ -2,18 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LngLatBounds, Marker, NavigationControl } from 'maplibre-gl';
 import { Bike, Bus, Car, Flag, Footprints } from 'lucide-react';
+import { BACK_WATCH, watchIdle } from '../lib/recenter.js';
 import { EMPTY, circleOf, createMap, lineOf } from '../lib/mapStyle.js';
 
 export const ICON = { carro: Car, moto: Bike, onibus: Bus, ape: Footprints, destino: Flag };
 
 // marker: { id, lat, lng, icon, photo, label, off }. A foto entra no lugar do ícone. area: círculo { lat, lng, radius }. onPick: tocar no mapa escolhe um ponto.
+// live: o ponto anda, então o mapa volta a ele sozinho depois de um tempo sem mexer.
 // look: { lat, lng, zoom } leva o mapa até lá, mesmo que a pessoa já tenha mexido nele
-export default function Map({ markers = [], area, trail, look, color = '#1B1840', onPick, label = 'Mapa' }) {
+export default function Map({ markers = [], area, trail, look, live = false, color = '#1B1840', onPick, label = 'Mapa' }) {
   const box = useRef(null);
   const map = useRef(null);
   const pins = useRef({});
   const pick = useRef(onPick);
   pick.current = onPick;
+  const idle = useRef(null);
   const moved = useRef(false); // a pessoa mexeu no mapa: para de centralizar sozinho
   const [free, setFree] = useState(false);
   const [holders, setHolders] = useState({});
@@ -27,6 +30,8 @@ export default function Map({ markers = [], area, trail, look, color = '#1B1840'
   };
   const latest = useRef(fit);
   latest.current = fit;
+  const center = useRef(null);
+  center.current = () => { idle.current?.reset(); moved.current = false; setFree(false); fit(); };
 
   useEffect(() => {
     let m;
@@ -35,11 +40,10 @@ export default function Map({ markers = [], area, trail, look, color = '#1B1840'
     m.touchZoomRotate.disableRotation();
     m.addControl(new NavigationControl({ showCompass: false }), 'top-left');
     m.on('click', (e) => pick.current?.({ lat: e.lngLat.lat, lng: e.lngLat.wrap().lng }));
-    const touched = (e) => { if (e.originalEvent) { moved.current = true; setFree(true); } };
-    m.on('dragstart', touched); m.on('zoomstart', touched);
+    idle.current = watchIdle({ map: m, el: box.current, ms: live && !onPick ? BACK_WATCH : 0, onAway: () => { moved.current = true; setFree(true); }, onBack: () => center.current(), onTap: () => { if (live) center.current(); } });
     // Dentro de uma janela, o tamanho só existe depois que ela abre
     m.on('resize', () => { if (!moved.current) latest.current(false); });
-    return () => { m.remove(); map.current = null; pins.current = {}; };
+    return () => { idle.current.stop(); m.remove(); map.current = null; pins.current = {}; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const key = JSON.stringify([markers.map((m) => [m.id, m.lat, m.lng]), area, trail?.length]);
@@ -58,7 +62,7 @@ export default function Map({ markers = [], area, trail, look, color = '#1B1840'
     setHolders(Object.fromEntries(Object.entries(p).map(([id, x]) => [id, x.el])));
     map.current.draw('area', area ? circleOf(area) : EMPTY);
     map.current.draw('percurso', trail ? lineOf(trail.map((x) => [x.lng, x.lat])) : EMPTY);
-    if (!moved.current) fit();
+    if (!moved.current && !(live && idle.current.busy())) fit();
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (look) map.current?.jumpTo({ center: [look.lng, look.lat], zoom: look.zoom }); }, [look]);
@@ -67,7 +71,7 @@ export default function Map({ markers = [], area, trail, look, color = '#1B1840'
   return (
     <div className="map-wrap">
       <div ref={box} className={onPick ? 'map picking' : 'map'} role="application" aria-label={label} />
-      {free && !onPick && <button type="button" className="btn map-center" onClick={() => { moved.current = false; setFree(false); fit(); }}>Centralizar</button>}
+      {free && !onPick && <button type="button" className="btn map-center" onClick={() => center.current()}>Centralizar</button>}
       {markers.map((m) => {
         const Icon = ICON[m.icon] || Flag;
         return holders[m.id] && createPortal(<span className={m.off ? 'pin off' : 'pin'} style={{ background: m.icon === 'destino' ? '#1B1840' : color }}>{m.photo ? <img className="avatar" src={m.photo} alt="" /> : <Icon aria-hidden size={22} />}{m.label && <em>{m.label}</em>}</span>, holders[m.id], m.id);

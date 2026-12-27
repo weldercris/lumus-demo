@@ -129,10 +129,10 @@ export default function Usuarios() {
       <h1>Usuários</h1>
       <p className="muted">Pessoas, licenças e duplas. O que cada um guarda no Lumus não aparece para você.</p>
       {error && <p role="alert" className="error">{error}</p>}
-      <div className="tabs"><button className="new" onClick={() => setForm({ kind: 'person' })}><Plus aria-hidden size={18} /> Convidar pessoa</button></div>
+      <div className="tabs"><button className="new" data-guide="convidar-pessoa" onClick={() => setForm({ kind: 'person' })}><Plus aria-hidden size={18} /> Convidar pessoa</button></div>
       {!data && !error && <p className="muted">Carregando…</p>}
 
-      {data?.requests.length > 0 && <section className="users">
+      {data?.requests.length > 0 && <section className="users" data-guide="pedidos">
         <h2>Pedidos de acesso</h2>
         <ul className="list">{data.requests.map((r) => (
           <li key={r.id}>
@@ -164,7 +164,7 @@ export default function Usuarios() {
             <span className="user-actions">
               {free(u) && users.some((o) => o !== u && free(o)) && <button className="btn ghost" onClick={() => setForm({ kind: 'pair', person: u })}>Ligar a alguém</button>}
               {!free(u) && <button className="btn ghost" onClick={() => unpair(u)}>{u.partner ? 'Separar' : 'Cancelar ligação'}</button>}
-              <button className="icon-btn" aria-label={`Licença de ${u.name}`} onClick={() => setForm({ kind: 'person', person: u })}><Pencil aria-hidden size={20} /></button>
+              <button className="icon-btn" data-guide="licenca" aria-label={`Licença de ${u.name}`} onClick={() => setForm({ kind: 'person', person: u })}><Pencil aria-hidden size={20} /></button>
             </span>
           </li>))}</ul>
         {!shown.length && <p className="muted">Ninguém com esse nome ou telefone.</p>}

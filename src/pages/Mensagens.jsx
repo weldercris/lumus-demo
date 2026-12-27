@@ -139,7 +139,7 @@ function Conversa({ peer, tabs }) {
     <div className="chat">
       {tabs}
       <header className="chat-head">{peer && <Avatar person={peer} size={48} />}<div><h1>{peer?.name || 'Mensagens'}</h1><p className="muted">{peer && !ready ? `${peer.name} ainda não entrou no Lumus. As mensagens ficam esperando aqui.` : 'Só vocês dois veem esta conversa.'}</p></div>
-        {!user.guest_of && messages?.length > 0 && !picked && <button type="button" className="btn ghost" aria-label="Apagar mensagens" title="Apagar mensagens" onClick={() => setPicked([])}><Trash2 aria-hidden size={20} /></button>}
+        {!user.guest_of && messages?.length > 0 && !picked && <button type="button" className="btn ghost" data-guide="chat-apagar" aria-label="Apagar mensagens" title="Apagar mensagens" onClick={() => setPicked([])}><Trash2 aria-hidden size={20} /></button>}
       </header>
       <div className="chat-box" ref={box} role="log" aria-label="Conversa" tabIndex={0} onScroll={(e) => { const b = e.currentTarget; atEnd.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }}>
         {more && <button type="button" className="link" onClick={loadOlder}>Ver mensagens anteriores</button>}
@@ -152,7 +152,7 @@ function Conversa({ peer, tabs }) {
           const mine = m.sender_id === user.id;
           const quoted = m.reply_to && (messages.find((x) => x.id === m.reply_to) || quotes[m.reply_to]);
           return (
-            <div key={m.id} className="chat-line">
+            <div key={m.id} className="chat-line" data-guide="mensagem">
               {head}
               <ReplyRow id={m.id} mine={mine} lit={lit === m.id} label={m.body.slice(0, 60)} onReply={peer && !picked ? () => answer(m.id) : undefined}>
               <Bubble className={`bubble${mine ? ' mine' : ''}`}>
@@ -184,15 +184,15 @@ function Conversa({ peer, tabs }) {
         </div>
       ) : recording ? <AudioRecorder onSend={submitAudio} onClose={() => setRecording(false)} onError={setFail} /> : <form onSubmit={submit} onPaste={files.onPaste}>
         {(files.items.length > 0 || files.reading) && <ul className="file-list" data-busy aria-label="Para enviar"><PendingList files={files} disabled={busy} />{files.reading && <li role="status">Preparando…</li>}</ul>}
-        {peer && <button type="button" className="btn ghost chat-plus" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}><Plus aria-hidden size={22} /></button>}
-        <textarea ref={field} rows="1" aria-label="Mensagem" placeholder={files.items.length ? 'Legenda' : 'Mensagem'} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
-        {peer && <div className={menu ? 'chat-tools open' : 'chat-tools'} onClick={() => setMenu(false)}>
+        {peer && <button type="button" className="btn ghost chat-plus" data-guide="chat-mais" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(!menu)}><Plus aria-hidden size={22} /></button>}
+        <textarea ref={field} data-guide="chat-campo" rows="1" aria-label="Mensagem" placeholder={files.items.length ? 'Legenda' : 'Mensagem'} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
+        {peer && <div data-guide="chat-opcoes" className={menu ? 'chat-tools open' : 'chat-tools'} onClick={() => setMenu(false)}>
         <AttachButtons files={files} />
         {!user.guest_of && !files.items.length && !answered && <button type="button" className="btn ghost" aria-label="Agendar mensagem" title="Agendar mensagem" onClick={() => setPlan({})}><Clock aria-hidden size={20} /><span>Agendar mensagem</span></button>}
         {!text.trim() && !files.items.length && <button type="button" className="btn ghost" aria-label="Enviar localização ou rota" title="Enviar localização ou rota" onClick={() => { setFail(''); setLocal({ share: true }); }}><MapPin aria-hidden size={20} /><span>{user.guest_of ? 'Enviar localização' : 'Localização ou rota'}</span></button>}
         </div>}
         {/* Some quando há texto, para dar espaço; Enviar não muda de lugar */}
-        {peer && !text.trim() && !files.items.length && canRecord() && <button type="button" className="btn ghost" aria-label="Gravar áudio" title="Gravar áudio" onClick={() => { setFail(''); setRecording(true); }}><Mic aria-hidden size={20} /></button>}
+        {peer && !text.trim() && !files.items.length && canRecord() && <button type="button" className="btn ghost" data-guide="chat-audio" aria-label="Gravar áudio" title="Gravar áudio" onClick={() => { setFail(''); setRecording(true); }}><Mic aria-hidden size={20} /></button>}
         <button className="btn" aria-label="Enviar" disabled={busy || files.reading || (!text.trim() && !files.items.length)}><SendHorizontal aria-hidden size={20} /></button>
       </form>}
     </div>

@@ -59,7 +59,7 @@ export default function Pair({ pin, partner, run, reload }) {
         </div>
       )}
       {!partner && !offer && !invite && (pin.can_invite && pin.licensed ? (
-        <form className="panel" onSubmit={send}>
+        <form className="panel" data-guide="dupla-convidar" onSubmit={send}>
           <p><strong>Convidar alguém para dividir com você</strong></p>
           <p className="muted">A pessoa passa a ver suas finanças e tudo o que você marcou como visível ou dos dois. O que é só seu continua só seu.</p>
           <label><span>Nome</span><input type="text" required maxLength={40} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>

@@ -11,6 +11,7 @@ import { useSession } from '../session.js';
 import { byDay, timeText } from '../lib/calendar.js';
 import { areaHref, shownAreas } from '../lib/areas.js';
 import { useChat } from '../lib/chat.js';
+import { useGuide } from '../lib/guide.js';
 import { markTour, tourSeen } from '../lib/tour.js';
 import { monthSummary, real } from '../lib/finance.js';
 import { DayCards, Tile } from '../components/DayCards.jsx';
@@ -20,6 +21,7 @@ const total = (rows) => rows.reduce((a, r) => a + Math.round(Number(r.amount || 
 export default function Hoje() {
   const { user, people, areas } = useSession();
   const { unread: chat } = useChat();
+  const { start } = useGuide();
   const on = (area) => Boolean(areas[area] && !areas[area].hidden); // apagada ou oculta não aparece
   const [fail, setFail] = useState('');
   const [toured, setToured] = useState(() => tourSeen(user.id));
@@ -109,12 +111,12 @@ export default function Hoje() {
           <h1>Oi, {user.name}</h1>
         </div>
       </header>
-      {!toured && <div className="notice tour-hint"><Link to="/tour">Conheça tudo o que dá para fazer no Lumus: faça o tour.</Link><button type="button" className="link" onClick={() => { markTour(user.id); setToured(true); }}>Agora não</button></div>}
+      {!toured && <div className="notice tour-hint"><button type="button" className="link" onClick={() => start()}><strong>Conheça o Lumus: faça o tour guiado</strong></button><button type="button" className="link" onClick={() => { markTour(user.id); setToured(true); }}>Agora não</button></div>}
       {(fail || loadError) && <p role="alert" className="error">{fail || loadError}</p>}
       {loading ? <p className="muted">Carregando…</p> : (
         <>
           <DayCards days={days} now={now} />
-          <nav className="tiles" aria-label="Atalhos">{tiles.map((t) => <Tile key={t.to} {...t} />)}</nav>
+          <nav className="tiles" aria-label="Atalhos" data-guide="atalhos">{tiles.map((t) => <Tile key={t.to} {...t} />)}</nav>
           {mine.length > 0 && <section><h2>Suas áreas</h2><nav className="tiles" aria-label="Suas áreas">{mine.map((t) => <Tile key={t.to} {...t} />)}</nav></section>}
           <div className="dash-body">
             <section>
@@ -126,7 +128,7 @@ export default function Hoje() {
                   const late = i.date && i.date < now;
                   return (
                     <li key={`${i.table}-${i.row.id}`} style={{ '--area': areas[i.area].color }}>
-                      {i.check && <button className="box" aria-label={`Concluir ${i.row.title}`} disabled={!canEdit(i.row, user.id)} onClick={() => update(i.table, i.row.id, { [i.check]: true })}><Check aria-hidden size={18} opacity={0.25} /></button>}
+                      {i.check && <button className="box" data-guide="semana" aria-label={`Concluir ${i.row.title}`} disabled={!canEdit(i.row, user.id)} onClick={() => update(i.table, i.row.id, { [i.check]: true })}><Check aria-hidden size={18} opacity={0.25} /></button>}
                       <Link className="row" to={areaPath(i.area, i.tab)}>
                         <strong>{i.row.title}</strong>
                         <small>{areas[i.area].name}{i.date ? ` · ${late ? 'atrasado, ' : ''}${i.date === now ? 'hoje' : fmtDate(i.date)}` : ''}{i.row.owner_id && i.row.owner_id !== user.id && ownerTag(i.row, i.entity, user, people) ? ` · ${ownerTag(i.row, i.entity, user, people)}` : ''}</small>

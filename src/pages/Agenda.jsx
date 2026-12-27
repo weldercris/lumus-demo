@@ -51,7 +51,7 @@ export default function Agenda() {
       {(error || fail) && <p role="alert" className="error">{error || fail}</p>}
       {!rows && !error && <p className="muted">Carregando…</p>}
       <div className="agenda">
-        <section className="panel month" aria-label="Mês">
+        <section className="panel month" data-guide="mes" aria-label="Mês">
           <div className="month-head">
             <h2 aria-live="polite">{first.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2>
             <button type="button" className="chip" onClick={() => { pick(now); setMonth(now.slice(0, 7)); }}>Hoje</button>
@@ -87,7 +87,7 @@ export default function Agenda() {
               </li>
             ))}
           </ul>
-          <button type="button" className="add" onClick={() => setEditing({})}><Plus aria-hidden size={20} /> Novo evento</button>
+          <button type="button" className="add" data-guide="novo-evento" onClick={() => setEditing({})}><Plus aria-hidden size={20} /> Novo evento</button>
           {waiting.length > 0 && (
             <details className="fold waiting">
               <summary><Clock aria-hidden size={20} /><span><strong>Falta no Google Agenda: {waiting.length}</strong></span></summary>

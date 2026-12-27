@@ -12,7 +12,7 @@ export default function Access({ pin, partner, guests = [], run, reload }) {
       <div className="panel">
         <p>Você entra com <strong>{pin?.phone ? maskPhone(pin.phone) : 'telefone'}</strong> e o seu PIN.</p>
         {editing && <PinForm phone={pin?.phone} onDone={() => run(async () => { await reload(); setEditing(false); }, 'Telefone e PIN salvos.')} />}
-        <button className="btn ghost" onClick={() => setEditing(!editing)}>{editing ? 'Cancelar' : 'Trocar telefone ou PIN'}</button>
+        <button className="btn ghost" data-guide="trocar-pin" onClick={() => setEditing(!editing)}>{editing ? 'Cancelar' : 'Trocar telefone ou PIN'}</button>
       </div>
       {partner && pin && !pin.partner_ready && <Invite person={partner} run={run} />}
       {guests.filter((g) => pin && !pin.guests_ready?.includes(g.id)).map((g) => <Invite key={g.id} person={g} guest run={run} />)}

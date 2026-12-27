@@ -114,7 +114,7 @@ export default function EntityList({ table, entity = ENTITIES[table], visibility
           );
         })}
       </ul>
-      <button className="add" onClick={() => setEditing(null)}><Plus aria-hidden size={18} /> Novo registro</button>
+      <button className="add" data-guide="novo-registro" onClick={() => setEditing(null)}><Plus aria-hidden size={18} /> Novo registro</button>
       {editing !== undefined && (
         <ItemForm table={table} entity={entity} row={editing} defaults={defaults} onClose={() => setEditing(undefined)}
           onSaved={() => {

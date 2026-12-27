@@ -108,7 +108,7 @@ export default function Ajustes() {
       </Fold>
       <Fold {...fold('avisos')} icon="avisos" title="Avisos" hint={on ? `Ligados: ${on}` : 'Desligados'}>
       <label className="switch"><span>Notificação do app</span><input type="checkbox" checked={prefs.push} onChange={() => toggle('push')} /></label>
-      <button className="btn ghost" onClick={() => run(enablePush, 'Este aparelho vai receber avisos.')}>Ativar neste aparelho</button>
+      <button className="btn ghost" data-guide="ativar-avisos" onClick={() => run(enablePush, 'Este aparelho vai receber avisos.')}>Ativar neste aparelho</button>
       <label className="switch"><span>Telegram {linked ? '(vinculado)' : '(não vinculado)'}</span><input type="checkbox" checked={prefs.telegram} onChange={() => toggle('telegram')} /></label>
       <button className="btn ghost" onClick={() => run(async () => setCode(await api.rpc('telegram_code')), 'Envie a mensagem abaixo para o seu bot em até 10 minutos.')}>Vincular Telegram</button>
       {code && <p className="code">/start {code}</p>}
@@ -132,7 +132,7 @@ export default function Ajustes() {
       <Fold {...fold('ia')} icon="escritorio" title="Assistentes de IA" hint={waiting ? <span className="ai-waiting">{waiting === 1 ? '1 tarefa espera você' : `${waiting} tarefas esperam você`}</span> : 'Tarefas, conexões e permissões'}>
         <Assistants run={run} onWaiting={setWaiting} />
         <p className="muted">Sem conectar nada, você também pode gerar um texto e colar em qualquer IA.</p>
-        <Link className="btn ghost" to="/resumo">Gerar resumo</Link>
+        <Link className="btn ghost" data-guide="ia-resumo" to="/resumo">Gerar resumo</Link>
       </Fold>
       </div>
       {!isDemo && <button className="link danger" onClick={async () => { await disablePush().catch(() => {}); await signOut(); }}>Sair</button>}

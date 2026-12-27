@@ -53,7 +53,7 @@ function LiveTrip({ trip, onRoute }) {
         <h2>{own ? 'Você está' : `${name} está`} a caminho de {trip.dest_name}</h2>
         <p className="muted">{vehicleName(trip.vehicle)} · saiu às {hour(trip.started_at)}</p>
       </div>
-      <Map label={`Mapa do trajeto até ${trip.dest_name}`} color="#2B44B8" trail={points} area={dest}
+      <Map live label={`Mapa do trajeto até ${trip.dest_name}`} color="#2B44B8" trail={points} area={dest}
         markers={[{ id: 'destino', ...dest, icon: 'destino', label: trip.dest_name }, { id: 'pessoa', lat: trip.lat, lng: trip.lng, icon: trip.vehicle, photo: person?.photo, label: name, off: lost }]} />
       <p><strong>Faltam {fmtMeters(meters(trip, dest))}</strong> em linha reta</p>
       <p role="status" className={lost ? 'notice' : 'muted'}>{lost ? `Sem sinal há ${fmtSpan(age)}. O mapa mostra a última posição, das ${hour(trip.last_at)}.` : 'Ao vivo'}</p>
@@ -97,16 +97,16 @@ export default function Localizacao() {
       {opened && <section className="panel" role="status"><h2>{who(opened)} · {opened.dest_name}</h2><p>{result(opened)}</p><button className="btn ghost" onClick={() => setParams({}, { replace: true })}>Entendi</button></section>}
       {!trips && !error && <p className="muted">Carregando…</p>}
       {active.map((t) => <LiveTrip key={t.id} trip={t} onRoute={setRoute} />)}
-      {trips && !mine && <button className="btn ghost" disabled={!places.rows} onClick={() => setForm({ kind: 'trip' })}><RouteIcon aria-hidden size={18} /> Compartilhar meu trajeto</button>}
+      {trips && !mine && <button className="btn ghost" data-guide="trajeto" disabled={!places.rows} onClick={() => setForm({ kind: 'trip' })}><RouteIcon aria-hidden size={18} /> Compartilhar meu trajeto</button>}
 
       <section>
         <h2>Lugares</h2>
         {places.rows && !list.length && <p className="muted">Salve casa, trabalho ou igreja para usar como destino e nas automações.</p>}
         <ul className="list">{list.map((p) => (
           <li key={p.id}><MapPin aria-hidden size={20} /><button className="row" onClick={() => setForm({ kind: 'place', row: p })}><strong>{p.name}</strong><small>{addressText(p) || `chegada a até ${fmtMeters(p.radius)}`}{p.visibility === 'private' ? ' · só eu' : ''}</small></button>
-            <span className="tools">{!mine && (trips || error) && <button className="go" aria-label={`Abrir a rota até ${p.name}`} onClick={() => setRoute({ name: p.name, lat: p.lat, lng: p.lng, radius: p.radius })}><Play aria-hidden size={20} fill="currentColor" /></button>}
+            <span className="tools">{!mine && (trips || error) && <button className="go" data-guide="abrir-rota" aria-label={`Abrir a rota até ${p.name}`} onClick={() => setRoute({ name: p.name, lat: p.lat, lng: p.lng, radius: p.radius })}><Play aria-hidden size={20} fill="currentColor" /></button>}
               <button aria-label={`Editar ${p.name}`} onClick={() => setForm({ kind: 'place', row: p })}><Pencil aria-hidden size={18} /></button></span></li>))}</ul>
-        <button className="add" onClick={() => setForm({ kind: 'place' })}><Plus aria-hidden size={18} /> Novo lugar</button>
+        <button className="add" data-guide="novo-lugar" onClick={() => setForm({ kind: 'place' })}><Plus aria-hidden size={18} /> Novo lugar</button>
       </section>
 
       <Link to="/automacoes" className="btn ghost"><Zap aria-hidden size={18} /> Automações ao chegar ou sair</Link>

@@ -17,8 +17,8 @@ export default function Areas() {
     <>
       <h1>Áreas</h1>
       <div className="tabs">
-        <button className="new" onClick={() => setParams({ gerenciar: 'nova' })}><Plus aria-hidden size={18} /> Nova área</button>
-        <button className="new" onClick={() => setParams({ gerenciar: '1' })}><SlidersHorizontal aria-hidden size={18} /> Gerenciar</button>
+        <button className="new" data-guide="nova-area" onClick={() => setParams({ gerenciar: 'nova' })}><Plus aria-hidden size={18} /> Nova área</button>
+        <button className="new" data-guide="gerenciar-areas" onClick={() => setParams({ gerenciar: '1' })}><SlidersHorizontal aria-hidden size={18} /> Gerenciar</button>
       </div>
       {!list.length && <p className="muted">Nenhuma área ainda. Toque em Nova área para criar a primeira.</p>}
       <div className="grid">

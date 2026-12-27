@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, LockKeyhole } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Compass, LockKeyhole, MousePointerClick } from 'lucide-react';
 import { ICONS } from '../components/icons.js';
+import { savedGuide, useGuide } from '../lib/guide.js';
 import { markTour, tourFor } from '../lib/tour.js';
 import { useSession } from '../session.js';
 import '../components/tour.css';
@@ -12,6 +13,8 @@ const STATUS = { ok: 'Disponível para você', part: 'Disponível em parte', rea
 export default function Tour() {
   const session = useSession();
   const { user } = session;
+  const { start } = useGuide();
+  const saved = savedGuide(user.id); // parou no meio do guiado
   const [params, setParams] = useSearchParams();
   const [part, setPart] = useState(params.get('parte')); // muda na hora; o endereço vem logo depois
   const title = useRef(null);
@@ -31,6 +34,13 @@ export default function Tour() {
         <h1>Conheça o Lumus</h1>
         <p className="muted">{user.guest_of ? `Sua conta é convidada: o tour mostra tudo o que existe, e o cadeado marca o que não está disponível para você.` : free < steps.length || steps.some((s) => s.status === 'part') ? 'O cadeado marca o que ainda não está disponível para você, e por quê.' : 'Tudo o que você pode fazer aqui, uma parte por vez.'}</p>
       </header>
+      <section className="panel tour-start">
+        <div><h2>Tour guiado</h2><p>O Lumus leva você a cada tela e destaca onde tocar.</p></div>
+        <div className="chips">
+          {saved && <button type="button" className="btn lime" onClick={() => start({ resume: true })}><Compass aria-hidden size={20} /> Continuar de onde parei</button>}
+          <button type="button" className={saved ? 'btn ghost' : 'btn lime'} onClick={() => start()}>{!saved && <Compass aria-hidden size={20} />} {saved ? 'Começar de novo' : 'Começar o tour guiado'}</button>
+        </div>
+      </section>
       <div className="tour-body">
         <article className={`panel tour-step ${step.status}`} aria-label={step.title}>
           <div className="tour-top" style={{ background: step.color }}><Icon aria-hidden size={52} /><small>{at + 1} de {steps.length}</small></div>
@@ -47,6 +57,7 @@ export default function Tour() {
             <button type="button" className="btn ghost" disabled={!at} onClick={() => go(at - 1)}><ArrowLeft aria-hidden size={18} /> Voltar</button>
             {last ? <Link className="btn" to="/">Terminar</Link> : <button type="button" className="btn" onClick={() => go(at + 1)}>Próximo <ArrowRight aria-hidden size={18} /></button>}
           </div>
+          {step.status !== 'off' && (step.id !== 'financas' || session.areas.financas) && <button type="button" className="btn ghost tour-show" onClick={() => start({ only: step.id })}><MousePointerClick aria-hidden size={20} /> Mostrar onde tocar</button>}
           {step.status !== 'off' && <Link className="link tour-open" to={step.id === 'financas' && !session.areas.financas ? '/areas' : step.to}>Abrir {step.title}</Link>}
         </article>
         <nav className="tour-index" aria-label="Partes do tour">

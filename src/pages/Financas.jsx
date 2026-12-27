@@ -63,7 +63,7 @@ function Item({ table, row, showMonth, now, onEdit, onPay }) {
     row.installment && `parcela ${row.installment}/${row.installments}`, row.period, row.kind !== 'Dinheiro' && row.kind, row.notes].filter(Boolean).join(' · ');
   return (
     <li className={paid ? 'fin-paid' : late ? 'fin-late' : undefined}>
-      {debt && <button type="button" className="box" aria-pressed={paid} aria-label={`${paid ? 'Marcar como não paga' : 'Marcar como paga'}: ${row.title}`} onClick={() => onPay(row)}><Check aria-hidden size={18} opacity={paid ? 1 : 0.25} /></button>}
+      {debt && <button type="button" className="box" data-guide="fin-pagar" aria-pressed={paid} aria-label={`${paid ? 'Marcar como não paga' : 'Marcar como paga'}: ${row.title}`} onClick={() => onPay(row)}><Check aria-hidden size={18} opacity={paid ? 1 : 0.25} /></button>}
       <button type="button" className="row" onClick={() => onEdit({ table, row })}><strong>{row.shopping && <ShoppingCart aria-label="Lista de compras" size={16} />} {row.title}</strong>{info && <small>{info}</small>}</button>
       <span className="fin-value">{cents(row.amount) === null ? 'Sem valor' : real(cents(row.amount))}</span>
     </li>
@@ -91,7 +91,7 @@ const KindTable = ({ kinds, s }) => kinds.length > 0 && (
   </section>
 );
 const Add = ({ onEdit, month }) => (
-  <div className="fin-add">
+  <div className="fin-add" data-guide="fin-nova">
     <button type="button" className="btn" onClick={() => onEdit({ table: 'debts', month })}><Plus aria-hidden size={20} /> Dívida</button>
     <button type="button" className="btn ghost" onClick={() => onEdit({ table: 'incomes', month })}><Plus aria-hidden size={20} /> Receita</button>
   </div>
@@ -109,7 +109,7 @@ function Month({ data, now, onEdit, onPay }) {
   const months = [...new Set([...data.debts.map((d) => d.due).filter(isMonth), ...data.incomes.map((i) => i.month), current, month])].sort();
   return (
     <>
-      <div className="fin-month">
+      <div className="fin-month" data-guide="fin-mes">
         <button type="button" aria-label="Mês anterior" onClick={() => go(addMonths(month, -1))}><ChevronLeft aria-hidden /></button>
         <select aria-label="Mês" value={month} onChange={(e) => go(e.target.value)}>{months.map((m) => <option key={m} value={m}>{MONTHS[m.slice(5) - 1]} de {m.slice(0, 4)}</option>)}</select>
         <button type="button" aria-label="Próximo mês" onClick={() => go(nextMonth(month))}><ChevronRight aria-hidden /></button>
@@ -223,7 +223,7 @@ export default function Financas() {
   return (
     <div className="fin" style={{ '--area': area.color }}>
       <header className="fin-head"><Icon aria-hidden size={28} /><h1>{area.name}</h1></header>
-      <nav className="tabs fin-tabs" aria-label={area.name}>{TABS.map(([to, label]) => <NavLink key={to} to={to} end={!to.endsWith('/compras')}>{label}</NavLink>)}</nav>
+      <nav className="tabs fin-tabs" aria-label={area.name}>{TABS.map(([to, label]) => <NavLink key={to} to={to} data-guide={`fin-${to.split('/').pop()}`} end={!to.endsWith('/compras')}>{label}</NavLink>)}</nav>
       {error && <p role="alert" className="error">{error} <button type="button" className="link" onClick={reload}>Tentar de novo</button></p>}
       {empty && <p className="muted">Nada por aqui ainda. Crie a primeira dívida ou receita, ou <Link to={`${BASE}/planilha`}>traga da planilha</Link>.</p>}
       <Routes>

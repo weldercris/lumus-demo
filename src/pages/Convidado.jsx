@@ -14,8 +14,8 @@ export default function Convidado() {
       <h1>Ajustes</h1>
       {msg && <p role="status" className="notice saved">{msg}</p>}
       <p>Você está na conta <strong>{user.name}</strong>, que só conversa com {partner?.name}.</p>
-      <button className="btn ghost" onClick={() => run(enablePush, 'Este aparelho vai receber avisos.')}>Ativar avisos neste aparelho</button>
-      <section><h2>Aparência</h2><Appearance /></section>
+      <button className="btn ghost" data-guide="ativar-avisos" onClick={() => run(enablePush, 'Este aparelho vai receber avisos.')}>Ativar avisos neste aparelho</button>
+      <section data-guide="ajustes-aparencia"><h2>Aparência</h2><Appearance /></section>
       <Access pin={pin} run={run} reload={reload} />
       <button className="link danger" onClick={async () => { await disablePush().catch(() => {}); await signOut(); }}>Sair</button>
     </>

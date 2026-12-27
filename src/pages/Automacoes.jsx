@@ -44,13 +44,13 @@ export default function Automacoes() {
         <p className="muted">Uma vez ou repetindo nos dias que você escolher. Sai mesmo com o Lumus fechado.</p>
         {!later.rows && !later.error && <p className="muted">Carregando…</p>}
         {later.rows && <ScheduledList rows={later.rows} reload={later.reload} nameOf={(id) => person(id)?.name || 'outra pessoa'} onOpen={(row) => setForm({ kind: 'time', row })} onError={setFail} />}
-        {partner && <button className="add" onClick={() => setForm({ kind: 'time' })}><Plus aria-hidden size={18} /> Nova por horário</button>}
+        {partner && <button className="add" data-guide="automacao-horario" onClick={() => setForm({ kind: 'time' })}><Plus aria-hidden size={18} /> Nova por horário</button>}
       </section>
 
       <section>
         <h2>Por lugar</h2>
         <p className="muted">Quando você chega ou sai de um lugar, o Lumus manda a sua mensagem para {partner?.name || 'a outra pessoa'}. Ele confere enquanto está aberto na tela e assim que você abre.</p>
-        <label className="switch"><span>Usar a localização deste aparelho</span><input type="checkbox" checked={auto} disabled={busy} onChange={(e) => { const on = e.target.checked; run(() => toggleAuto(on)); }} /></label>
+        <label className="switch" data-guide="automacao-lugar"><span>Usar a localização deste aparelho</span><input type="checkbox" checked={auto} disabled={busy} onChange={(e) => { const on = e.target.checked; run(() => toggleAuto(on)); }} /></label>
         <small>Ligue só no celular que anda com você.</small>
         <ul className="list">{(rules.rows || []).map((r) => {
           const p = list.find((x) => x.id === r.place_id);

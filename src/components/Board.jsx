@@ -63,7 +63,7 @@ export default function Board({ sources, visibility, color, onChanged }) {
             {sources.map((s) => <option key={s.tab} value={s.tab}>{s.label}</option>)}
           </select>
         )}
-        <button className="add" onClick={() => setEditing({ source: chosen })}><Plus aria-hidden size={18} /> Novo registro</button>
+        <button className="add" data-guide="novo-registro" onClick={() => setEditing({ source: chosen })}><Plus aria-hidden size={18} /> Novo registro</button>
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       {notice && <p role="status" className="notice">{notice}</p>}
