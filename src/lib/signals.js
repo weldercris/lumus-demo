@@ -41,11 +41,11 @@ export async function loadCells(cells) {
 }
 export const nodesOf = (cells) => cells.flatMap((c) => loaded[c] || []);
 
-// Os semáforos em cima do caminho, em ordem: [{ id, at (metros), lng, lat }]. Um por cruzamento, o primeiro que a pessoa encontra
-export function onRoute(route, nodes) {
+// Os pontos a até reach metros do caminho, em ordem: [{ id, lng, lat, at (metros), off (distância da rua), bearing }]. O mesmo pode vir mais de uma vez
+export function hitsOn(route, nodes, reach) {
   const hits = []; const near = new Map(); const spot = (n) => Math.floor(n / NEAR);
   for (const n of nodes) { const k = `${spot(n[1])}|${spot(n[2])}`; if (near.has(k)) near.get(k).push(n); else near.set(k, [n]); }
-  const pad = ON_ROAD / 50000; // folga em graus
+  const pad = reach / 50000; // folga em graus
   const around = (a, b) => {
     const out = []; const [x0, x1, y0, y1] = [Math.min(a[0], b[0]) - pad, Math.max(a[0], b[0]) + pad, Math.min(a[1], b[1]) - pad, Math.max(a[1], b[1]) + pad].map(spot);
     if ((x1 - x0 + 1) * (y1 - y0 + 1) > near.size) return nodes;
@@ -59,14 +59,18 @@ export function onRoute(route, nodes) {
     if (!len) continue;
     for (const [id, lng, lat] of around(a, b)) {
       const px = (lng - a[0]) * kx; const py = (lat - a[1]) * ky;
-      if (px < Math.min(0, dx) - ON_ROAD || px > Math.max(0, dx) + ON_ROAD || py < Math.min(0, dy) - ON_ROAD || py > Math.max(0, dy) + ON_ROAD) continue;
+      if (px < Math.min(0, dx) - reach || px > Math.max(0, dx) + reach || py < Math.min(0, dy) - reach || py > Math.max(0, dy) + reach) continue;
       const t = Math.max(0, Math.min(1, (px * dx + py * dy) / len));
-      if (Math.hypot(px - t * dx, py - t * dy) <= ON_ROAD) hits.push({ id, lng, lat, at: route.cum[i - 1] + t * (route.cum[i] - route.cum[i - 1]) });
+      const off = Math.hypot(px - t * dx, py - t * dy);
+      if (off <= reach) hits.push({ id, lng, lat, at: route.cum[i - 1] + t * (route.cum[i] - route.cum[i - 1]), off, bearing: (Math.atan2(dx, dy) / R + 360) % 360 });
     }
   }
-  hits.sort((x, y) => x.at - y.at);
+  return hits.sort((x, y) => x.at - y.at);
+}
+// Os semáforos em cima do caminho: um por cruzamento, o primeiro que a pessoa encontra
+export function onRoute(route, nodes) {
   const out = []; let before = -Infinity;
-  for (const h of hits) { if (h.at - before > SAME) out.push(h); before = h.at; }
+  for (const h of hitsOn(route, nodes, ON_ROAD)) { if (h.at - before > SAME) out.push(h); before = h.at; }
   return out;
 }
 

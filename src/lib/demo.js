@@ -3,13 +3,14 @@ import { DEMO_USERS, SPOTS, demoPeople, seed } from './demoData.js';
 import ROUTE from './demoRoute.json';
 import { AREAS } from './entities.js';
 import { decimal, itemTotal } from './finance.js';
+import { endOf } from './reportMath.js';
 import { findRoute } from './route.js';
 import { EVERY_DAY, hourOf, nextAt } from './schedule.js';
 import { today } from './scope.js';
 
 const KEY = 'lumus-demo';
 const WHO = 'lumus-demo-pessoa';
-const VERSION = 6; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
+const VERSION = 7; // suba ao mudar os exemplos: quem não mexeu em nada recebe os novos
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const now = () => new Date().toISOString();
 const fail = (message, code) => { throw Object.assign(new Error(message), { code }); };
@@ -62,6 +63,11 @@ function sumList(id) {
 }
 const version = () => FINANCE.map((n) => `${t(n).length}:${t(n).reduce((m, r) => (r.updated_at > m ? r.updated_at : m), '')}`).join('|');
 
+// ---- Carteira (040) ----
+const balance = (w) => t('wallet_moves').reduce((s, m) => s + (m.to_id === w.id ? 1 : m.from_id === w.id ? -1 : 0) * Math.round(m.amount * 100), Math.round(w.opening * 100));
+const move = (m) => t('wallet_moves').unshift({ id: crypto.randomUUID(), from_id: null, to_id: null, debt_id: null, income_id: null, notes: null, created_at: now(), created_by: demoUser(), ...m, amount: dec(m.amount) });
+const statement = (id) => t('wallet_moves').filter((m) => !id || m.from_id === id || m.to_id === id).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
+
 // ---- Relógio (037) ----
 const nextRing = (r) => { r.next_at = r.active ? nextAt(r.days || EVERY_DAY, r.at.slice(0, 5)) : null; };
 function ringDue() {
@@ -88,7 +94,25 @@ const rpc = {
   },
   finance_data: () => ({ version: version(), debts: copy(t('debts')).sort((a, b) => (a.due || '~').localeCompare(b.due || '~') || (a.due_date || '~').localeCompare(b.due_date || '~') || a.title.localeCompare(b.title)),
     incomes: copy(t('incomes')).sort((a, b) => a.month.localeCompare(b.month) || a.title.localeCompare(b.title)), items: copy(t('debt_items')).sort((a, b) => a.created_at.localeCompare(b.created_at)),
-    imports: t('finance_imports').map(({ before: _, touched: _t, gone: _g, ...m }) => ({ ...m })) }),
+    imports: t('finance_imports').map(({ before: _, touched: _t, gone: _g, ...m }) => ({ ...m })),
+    categories: copy(t('finance_categories')).sort((a, b) => a.title.localeCompare(b.title)),
+    wallets: copy(t('wallets')).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((w) => ({ ...w, balance: (balance(w) / 100).toFixed(2) })),
+    links: t('wallet_moves').filter((m) => m.debt_id || m.income_id).map((m) => ({ id: m.id, item: m.debt_id || m.income_id, wallet: m.from_id || m.to_id })) }),
+  wallet_statement: ({ p_wallet, p_limit }) => copy(statement(p_wallet).slice(0, p_limit)),
+  wallet_adjust: ({ p_wallet, p_balance, p_date }) => {
+    const w = t('wallets').find((x) => x.id === p_wallet) || fail('Esta conta não existe mais.');
+    const diff = Math.round(p_balance * 100) - balance(w);
+    if (diff) move({ [diff > 0 ? 'to_id' : 'from_id']: w.id, title: 'Ajuste de saldo', amount: Math.abs(diff) / 100, date: p_date });
+    return null;
+  },
+  wallet_settle: ({ p_table, p_id, p_wallet, p_amount, p_date }) => {
+    const row = t(p_table).find((x) => x.id === p_id) || fail('Este item não existe mais.');
+    const debt = p_table === 'debts';
+    if (t('wallet_moves').some((m) => m.debt_id === p_id || m.income_id === p_id)) fail('Isto já foi lançado em uma conta.');
+    change(p_table, row, { ...(debt && { status: 'Pago' }), amount: row.amount ?? p_amount });
+    move({ [debt ? 'from_id' : 'to_id']: p_wallet, title: row.title, amount: p_amount, date: p_date, [debt ? 'debt_id' : 'income_id']: p_id });
+    return null;
+  },
   finance_import: ({ p_version, p_file, p_debts, p_incomes, p_remove = [] }) => {
     if (p_version !== version()) fail('As finanças mudaram depois da conferência. Escolha o arquivo de novo.');
     const touched = [...p_debts, ...p_incomes].map((r) => r.id);
@@ -207,7 +231,7 @@ const rpc = {
   end_trip: ({ p_id }) => { const trip = t('trips').find((x) => x.id === p_id && x.status === 'active') || fail('Este trajeto já terminou.'); close(trip, 'ended', now()); return null; },
   send_position: ({ p_trip }) => { advance(); return t('trips').find((x) => x.id === p_trip)?.status || 'none'; },
 };
-const QUIET = ['finance_data', 'export_area', 'send_position', 'chat_read', 'clock_tick']; // só leem ou andam sozinhas
+const QUIET = ['finance_data', 'wallet_statement', 'export_area', 'send_position', 'chat_read', 'clock_tick']; // só leem ou andam sozinhas
 
 function areaRows(id) {
   const topics = t('topics').filter((x) => x.area === id);
@@ -305,7 +329,9 @@ const DEFAULTS = {
   bills: { recurrence: 'none', paid: false }, events: { google_id: null, cancelled_at: null }, place_rules: { active: true, last_fired_at: null }, messages: { read_at: null }, scheduled_messages: { active: true, days: null },
   office_agents: { client_id: null, can_delegate: false, needs_approval: false }, office_tasks: { status: 'fila', urgent: false, by_agent: false, from_agent: null, note: null, answer: null },
   alarms: { for_me: true, other_id: null, label: '', days: null, sound: 'sino', snooze: 5, active: true, other_off: false }, timers: { for_me: true, other_id: null, label: '', sound: 'digital', ends_at: null, left_s: null },
-  debts: { status: 'Em aberto', shopping: null }, debt_items: { done: false },
+  debts: { status: 'Em aberto', shopping: null, category_id: null }, incomes: { category_id: null }, debt_items: { done: false },
+  road_reports: { note: null, resolved_at: null },
+  wallets: { opening: '0.00', in_total: true, bank: null, notes: null }, wallet_moves: { from_id: null, to_id: null, debt_id: null, income_id: null, notes: null },
 };
 function insert(table, data) {
   const me = demoUser();
@@ -314,7 +340,9 @@ function insert(table, data) {
   if (table === 'messages') r.sender_id = me;
   if (FINANCE.includes(table)) stamp(money(r));
   if (table === 'debt_items') item(r);
+  if (table === 'wallet_moves') r.amount = dec(r.amount);
   if (table === 'alarms') nextRing(r);
+  if (table === 'road_reports') r.expires_at = endOf(r);
   t(table).unshift(r);
   if (table === 'debt_items') sumList(r.debt_id);
   if (table === 'messages') answer(r);
@@ -324,7 +352,9 @@ function change(table, r, patch) {
   const was = { ...r };
   Object.assign(r, copy(patch), { updated_at: now() });
   if (FINANCE.includes(table)) { stamp(money(r)); if (r.shopping) sumList(r.id); }
+  if (table === 'debts' && was.status === 'Pago' && r.status !== 'Pago') state.db.wallet_moves = t('wallet_moves').filter((m) => m.debt_id !== r.id);
   if (table === 'debt_items') { item(r); sumList(r.debt_id); }
+  if (table === 'wallet_moves') r.amount = dec(r.amount);
   if (table === 'scheduled_messages' && r.days) r.send_at = nextAt(r.days, hourOf(r.send_at));
   if (table === 'alarms') nextRing(r);
   if (r.done && 'doing' in r) r.doing = false;
@@ -358,7 +388,10 @@ export const demoApi = {
     if (CHILDREN[table]) { const [child, key] = CHILDREN[table]; state.db[child] = t(child).filter((r) => r[key] !== id); }
     if (table === 'debt_items' && gone) sumList(gone.debt_id);
     if (table === 'messages') unquote();
-    if (table === 'finance_categories') [...t('bills'), ...t('transactions')].forEach((r) => { if (r.category_id === id) r.category_id = null; });
+    // Como no banco: a transferência fica na outra conta, e o movimento de um item apagado perde só a ligação
+    if (table === 'wallets') state.db.wallet_moves = t('wallet_moves').map((m) => ({ ...m, from_id: m.from_id === id ? null : m.from_id, to_id: m.to_id === id ? null : m.to_id })).filter((m) => m.from_id || m.to_id);
+    if (FINANCE.includes(table)) t('wallet_moves').forEach((m) => { if (m.debt_id === id) m.debt_id = null; if (m.income_id === id) m.income_id = null; });
+    if (table === 'finance_categories') [...t('bills'), ...t('transactions'), ...t('debts'), ...t('incomes')].forEach((r) => { if (r.category_id === id) r.category_id = null; });
     save();
     return gone;
   },

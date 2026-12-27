@@ -4,6 +4,8 @@ App de organização para um casal: agenda, finanças, áreas da vida, mensagens
 
 A demonstração abre sem cadastro. Ana, Leo e todos os dados são inventados, e o que você criar ou apagar fica só no seu navegador. Em **Ajustes**, troque entre Ana e Leo para ver o que cada um enxerga, ou volte ao começo.
 
+Para ver a arquitetura, o banco, as permissões e o servidor MCP em uma página interativa, abra [Lumus por dentro](https://lumus-demo.vercel.app/por-dentro.html).
+
 ## Rodar
 
 Precisa do Node 22 ou mais novo.

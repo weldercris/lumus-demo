@@ -25,6 +25,9 @@ export function cents(v) {
 export const decimal = (c) => (c === null ? null : `${Math.floor(c / 100)}.${String(c % 100).padStart(2, '0')}`);
 export const real = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+// Saldo, que pode ser negativo: '-20.50' → -2050
+export const signed = (v) => (String(v).startsWith('-') ? -cents(String(v).slice(1)) : cents(v));
+
 const pad = (n) => String(n).padStart(2, '0');
 // Páscoa pelo calendário gregoriano (Meeus)
 function easter(y) {
@@ -95,6 +98,45 @@ export function byKind(debts) {
   return groups.filter((g) => g.count);
 }
 
+// Categorias: as cores vêm da lista abaixo; categoria antiga, sem cor, ganha uma pela posição. Quem não tem categoria fica por último
+export const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#8a6cf0', '#d6453d', '#2fa8bd', '#7d9b1f', '#a8693c'];
+export const NO_CATEGORY = 'Sem categoria';
+const GRAY = '#8b88a8';
+export const colorOf = (categories, c) => c.color || COLORS[categories.indexOf(c) % COLORS.length];
+export const freeColor = (categories) => COLORS.find((x) => !categories.some((c) => colorOf(categories, c) === x)) || COLORS[categories.length % COLORS.length];
+// Do maior para o menor. Com muitas, as menores viram uma fatia só, para dar para ler
+export function byCategory(list, categories, key = 'total', max = 8) {
+  const groups = categories.map((c) => ({ kind: c.title, color: colorOf(categories, c), rows: list.filter((x) => x.category_id === c.id) }));
+  const known = new Set(categories.map((c) => c.id));
+  const full = (g) => ({ kind: g.kind, color: g.color, total: sum(g.rows), open: sum(open(g.rows)) });
+  const used = groups.map(full).filter((g) => g[key] > 0).sort((a, b) => b[key] - a[key]);
+  const none = full({ kind: NO_CATEGORY, color: GRAY, rows: list.filter((x) => !known.has(x.category_id)) });
+  const rest = used.splice(used.length > max ? max - 1 : max);
+  if (rest.length) used.push({ kind: `Outras ${rest.length}`, color: '#5f7285', total: rest.reduce((t, g) => t + g.total, 0), open: rest.reduce((t, g) => t + g.open, 0) });
+  return none[key] > 0 ? [...used, none] : used;
+}
+export const hasCategory = (list) => list.some((x) => x.category_id);
+// As duas pizzas do mês, iguais em Hoje e em Finanças. Vazias enquanto nada tem categoria
+export function monthCategories(data, month) {
+  const { debts, incomes } = ofMonth(data, month);
+  return { debts: hasCategory(debts) ? byCategory(debts, data.categories) : [], incomes: hasCategory(incomes) ? byCategory(incomes, data.categories) : [] };
+}
+
+// Carteira
+export const WALLET_KINDS = ['Conta corrente', 'Poupança', 'Dinheiro', 'Vale', 'Investimento'];
+export const walletsTotal = (wallets) => wallets.filter((w) => w.in_total).reduce((t, w) => t + signed(w.balance), 0);
+// O que o movimento fez no saldo de uma conta. Sem conta escolhida, transferência entre as duas não muda nada
+export function moveEffect(m, wallet) {
+  const v = cents(m.amount);
+  if (wallet) return m.to_id === wallet ? v : -v;
+  return m.from_id && m.to_id ? 0 : m.to_id ? v : -v;
+}
+export function byDate(moves) {
+  const days = [];
+  for (const m of moves) { if (days.at(-1)?.date !== m.date) days.push({ date: m.date, list: [] }); days.at(-1).list.push(m); }
+  return days;
+}
+
 function totals({ debts, incomes }) {
   const money = cash(incomes);
   const part = (test) => sum(money.filter(test)) - sum(debts.filter(test));
@@ -142,11 +184,11 @@ export function series(row, extra) {
 // Não paga e com o vencimento passado. Sem vencimento, vale o fim do mês dela
 export const overdue = (d, today) => d.status !== 'Pago' && (d.due === LATE || (d.due_date ? d.due_date < today : isMonth(d.due) && d.due < today.slice(0, 7)));
 
-// Filtros da lista: { ver, mes, situacao, tipo, periodo, venc }. Devolve [{ table, row }] na ordem dos meses, com o grupo à parte primeiro
+// Filtros da lista: { ver, mes, situacao, tipo, categoria, periodo, venc }. Devolve [{ table, row }] na ordem dos meses, com o grupo à parte primeiro
 export const APART = 'fora';
 export function filterItems({ debts, incomes }, f, today) {
   const soon = new Date(Date.parse(today) + 7 * 86400000).toISOString().slice(0, 10);
-  const same = (r) => (!f.tipo || (f.tipo === 'nenhum' ? !r.kind : r.kind === f.tipo)) && (!f.periodo || (f.periodo === 'nenhum' ? !r.period : r.period === f.periodo));
+  const same = (r) => (!f.tipo || (f.tipo === 'nenhum' ? !r.kind : r.kind === f.tipo)) && (!f.categoria || (f.categoria === 'nenhuma' ? !r.category_id : r.category_id === f.categoria)) && (!f.periodo || (f.periodo === 'nenhum' ? !r.period : r.period === f.periodo));
   const inMonth = (m) => !f.mes || (f.mes === APART ? !isMonth(m) : m === f.mes);
   const late = { vencidas: (d) => overdue(d, today), semana: (d) => d.status !== 'Pago' && d.due_date >= today && d.due_date <= soon, sem: (d) => !d.due_date };
   const out = [];
@@ -183,7 +225,7 @@ export function running({ rows }) {
 // Fatias com porcentagem de uma casa. As que valem zero saem
 export function slices(kinds, key) {
   const total = kinds.reduce((t, k) => t + k[key], 0);
-  return kinds.filter((k) => k[key] > 0).map((k) => ({ label: k.kind, value: k[key], part: k[key] / total }));
+  return kinds.filter((k) => k[key] > 0).map((k) => ({ ...(k.color && { color: k.color }), label: k.kind, value: k[key], part: k[key] / total }));
 }
 
 // Listas de compras. Quantidade vai até 3 casas (0,5 kg): conta em milésimos, e arredonda como o banco

@@ -1,0 +1,7 @@
+.demo-welcome { position: relative; background: #1B1840; color: #fff; border-radius: 22px; padding: 24px; margin-bottom: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.demo-welcome h2 { margin: 0; padding-right: 44px; font-size: 1.6rem; color: #fff; }
+.demo-welcome p { margin: 0; max-width: 62ch; }
+.demo-welcome .btn { background: #D6F25C; border-color: #D6F25C; color: #1B1840; }
+.demo-welcome-close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
+.demo-welcome :focus-visible { outline: 3px solid #D6F25C; outline-offset: 2px; }
+:root[data-theme=escuro] .demo-welcome { background: #2C2856; }

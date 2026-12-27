@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { api, configured, isDemo, supabase } from './lib/api.js';
+import DemoWelcome from './components/DemoWelcome.jsx';
 import { demoUser } from './lib/demo.js';
 import { withPhotos } from './lib/photo.js';
 import { Session } from './session.js';
@@ -143,7 +144,7 @@ export default function App() {
       <ClockProvider userId={user.id}>
       <Layout>
         <Routes>
-          <Route path="/" element={<Hoje />} />
+          <Route path="/" element={<>{isDemo && <DemoWelcome />}<Hoje /></>} />
           <Route path="/areas" element={<Areas />} />
           <Route path="/area/:id" element={<Area />} />
           <Route path="/casa" element={<Area fixed="casa" />} />

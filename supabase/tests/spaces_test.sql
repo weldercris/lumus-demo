@@ -37,6 +37,9 @@ create function pg_temp.sample(t text, who uuid) returns text language sql as $$
     when t = 'finance_imports' then format($q$select finance_import(finance_version(), 'alvo', '[]', '[{"id":"%s","title":"alvo","amount":5,"month":"2031-02"}]', '{}')$q$, gen_random_uuid())
     when t = 'finance_categories' then $q$insert into finance_categories (title) values ('alvo')$q$
     when t = 'accounts' then $q$insert into accounts (title) values ('alvo')$q$
+    when t = 'wallets' then $q$insert into wallets (title, opening) values ('alvo', 10)$q$
+    when t = 'wallet_moves' then $q$insert into wallet_moves (to_id, title, amount) select id, 'alvo', 5 from wallets$q$
+    when t = 'road_reports' then $q$insert into road_reports (kind, note, lat, lng) values ('buraco', 'alvo', -10, -10)$q$
     when t = 'finance_checkups' then $q$insert into finance_checkups (title) values ('alvo')$q$
     when t = 'transactions' then $q$insert into transactions (title, amount) values ('alvo', 1)$q$
     when t = 'bills' then $q$insert into bills (title, due_date) values ('alvo', '2031-01-01')$q$
@@ -75,7 +78,7 @@ begin
   foreach t in array public.space_tables() loop
     execute format('select count(*) from public.%I where space_id = $1', t) into n using s;
     if n > 0 then raise exception 'FALHOU: % leu %', who, t; end if;
-    begin execute format('update public.%I set %I = %L where space_id = $1', t, case when t = 'places' or t = 'areas' then 'name' else 'title' end, 'hack') using s; get diagnostics n = row_count;
+    begin execute format('update public.%I set %I = %L where space_id = $1', t, case when t = 'places' or t = 'areas' then 'name' when t = 'road_reports' then 'note' else 'title' end, 'hack') using s; get diagnostics n = row_count;
       if n > 0 then raise exception 'FALHOU: % mudou %', who, t; end if;
     exception when insufficient_privilege or undefined_column then null; end;
     begin execute format('delete from public.%I where space_id = $1', t) using s; get diagnostics n = row_count;

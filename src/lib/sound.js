@@ -6,6 +6,7 @@ const TUNES = {
   sino: { every: 2.4, notes: [[0, 880, 1.8, 'sine'], [0, 1760, 1, 'sine'], [0.7, 659, 1.6, 'sine'], [0.7, 1318, 0.8, 'sine']] },
   digital: { every: 1.2, notes: [0, 0.16, 0.32, 0.48].map((t) => [t, 2000, 0.09, 'square']) },
   suave: { every: 3.2, notes: [[0, 523, 1.4, 'triangle'], [0.45, 659, 1.4, 'triangle'], [0.9, 784, 1.4, 'triangle'], [1.35, 1046, 1.7, 'triangle']] },
+  radar: { every: 3, notes: [[0, 1175, 0.16, 'triangle'], [0.2, 1568, 0.3, 'triangle']] }, // só na rota, fora da escolha do relógio
   urgente: { every: 0.8, notes: [[0, 960, 0.36, 'sawtooth'], [0.4, 720, 0.36, 'sawtooth']] },
 };
 

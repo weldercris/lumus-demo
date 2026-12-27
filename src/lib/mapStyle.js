@@ -68,6 +68,21 @@ function signalImage() {
   return x.getImageData(0, 0, 44, 80);
 }
 
+// Placa do radar: o limite, quando o mapa sabe, ou uma câmera
+export const LIMITS = [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
+function radarImage(limit) {
+  const c = document.createElement('canvas'); c.width = 68; c.height = 68;
+  const x = c.getContext('2d');
+  x.beginPath(); x.arc(34, 34, 32, 0, 2 * Math.PI); x.fillStyle = '#FFFFFF'; x.fill();
+  x.beginPath(); x.arc(34, 34, 26, 0, 2 * Math.PI); x.lineWidth = 8; x.strokeStyle = '#D92D20'; x.stroke();
+  x.fillStyle = '#1B1840';
+  if (limit) { x.font = `800 ${limit > 99 ? 22 : 28}px Gabarito, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(limit), 34, 36); } else {
+    x.beginPath(); x.roundRect(18, 26, 32, 21, 4); x.fill(); x.fillRect(27, 21, 14, 7);
+    x.beginPath(); x.arc(34, 36, 6, 0, 2 * Math.PI); x.fillStyle = '#FFFFFF'; x.fill();
+  }
+  return x.getImageData(0, 0, 68, 68);
+}
+
 export const EMPTY = { type: 'FeatureCollection', features: [] };
 export const lineOf = (coordinates) => (coordinates.length > 1 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } } : EMPTY);
 export function circleOf({ lat, lng, radius }) {
@@ -76,7 +91,7 @@ export function circleOf({ lat, lng, radius }) {
   return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
 }
 
-// signals: camada dos semáforos, desenhada com draw('semaforos', pontos).
+// signals: camadas dos semáforos e dos radares, desenhadas com draw('semaforos' ou 'radares', pontos). O radar leva icon: 'radar-60' ou 'radar-0'.
 // lines: { nome: { color, width, opacity } } vira uma linha com contorno, abaixo dos nomes. draw(nome, dados) desenha
 export function createMap(container, { lines = {}, area = '#2B44B8', signals = false, ...options }) {
   const layersOf = (c) => {
@@ -91,12 +106,13 @@ export function createMap(container, { lines = {}, area = '#2B44B8', signals = f
     ];
     const { layers } = styleOf(c);
     const at = layers.findIndex((l) => l.id === 'nome-rua');
-    return [...layers.slice(0, at), ...extra, ...layers.slice(at), ...(signals ? [{ id: 'semaforos', type: 'symbol', source: 'semaforos', minzoom: 10, layout: { 'icon-image': 'semaforo', 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.3, 13, 0.5, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: {} }] : [])];
+    return [...layers.slice(0, at), ...extra, ...layers.slice(at), ...(signals ? [{ id: 'semaforos', type: 'symbol', source: 'semaforos', minzoom: 10, layout: { 'icon-image': 'semaforo', 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.3, 13, 0.5, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: {} },
+      { id: 'radares', type: 'symbol', source: 'radares', minzoom: 10, layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.4, 13, 0.7, 17, 1.1], 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: {} }] : [])];
   };
   let ready = false;
   let now = palette();
   const style = styleOf(now);
-  for (const id of ['area', ...Object.keys(lines), ...(signals ? ['semaforos'] : [])]) style.sources[id] = { type: 'geojson', data: EMPTY };
+  for (const id of ['area', ...Object.keys(lines), ...(signals ? ['semaforos', 'radares'] : [])]) style.sources[id] = { type: 'geojson', data: EMPTY };
   const map = new GlMap({ container, style: { ...style, layers: layersOf(now) }, attributionControl: { compact: false }, center: [-47.9, -15.8], zoom: 3, maxZoom: 19, ...options });
   // Trocar o tema só repinta: as ruas já carregadas continuam na tela
   const paint = () => {
@@ -109,7 +125,7 @@ export function createMap(container, { lines = {}, area = '#2B44B8', signals = f
   const stop = onTheme(paint);
   // Os dados podem chegar antes de o mapa abrir: guarda e desenha quando der
   const waiting = {};
-  map.once('style.load', () => { ready = true; if (signals) map.addImage('semaforo', signalImage(), { pixelRatio: 2 }); for (const [id, data] of Object.entries(waiting)) map.getSource(id)?.setData(data); paint(); });
+  map.once('style.load', () => { ready = true; if (signals) { map.addImage('semaforo', signalImage(), { pixelRatio: 2 }); [0, ...LIMITS].forEach((n) => map.addImage(`radar-${n}`, radarImage(n), { pixelRatio: 2 })); } for (const [id, data] of Object.entries(waiting)) map.getSource(id)?.setData(data); paint(); });
   // Abriu sem internet: o mapa não busca as ruas de novo sozinho
   let retry = null; let gone = false;
   map.on('error', (e) => { if (e.sourceId === 'mapa' && !map.getSource('mapa')?.tiles && !retry && !gone) retry = setTimeout(() => { retry = null; map.getSource('mapa')?.setUrl(TILES); }, 5000); });

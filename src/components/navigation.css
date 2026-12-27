@@ -44,15 +44,22 @@ dialog.nav { width: 100vw; max-width: none; height: 100dvh; max-height: none; ma
 .nav-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .nav .btn svg { flex: none; }
 .nav-actions .btn { flex: 1 1 150px; padding: 0 12px; }
-.puck { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 32px; border: 4px solid #fff; background: #2B44B8; color: #fff; box-shadow: 0 2px 10px #0006; }
-.puck svg { transform: rotate(-45deg); } /* o desenho aponta para o nordeste */
 /* Próximo semáforo, embaixo da instrução */
 .nav-top .nav-signal { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 600; }
 .nav-signal i { flex: none; display: grid; gap: 2px; padding: 3px 4px; border: 1.5px solid #fff; border-radius: 5px; }
 .nav-signal b { width: 5px; height: 5px; border-radius: 50%; background: #FF5A4F; }
 .nav-signal b:nth-child(2) { background: #FFC53D; }
 .nav-signal b:nth-child(3) { background: #3DD68C; }
-/* Botões do mapa: tela cheia e claro ou escuro */
+/* Radar perto: a placa com o limite, ou uma câmera quando o mapa não sabe */
+.nav-top .nav-radar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 600; }
+.nav-radar i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 4px solid #D92D20; border-radius: 50%; background: #fff; color: #1B1840; font-style: normal; font-size: .85rem; font-weight: 800; line-height: 1; }
+.nav-top .nav-radar svg { color: #1B1840; }
+/* Problema marcado perto: o ícone do tipo e a observação */
+.nav-top .nav-mark { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 600; }
+.nav-mark i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid #fff; border-radius: 10px; }
+.nav-top .nav-mark svg { color: #fff; }
+.nav-mark small { display: block; color: #fff; font-weight: 400; overflow-wrap: anywhere; }
+/* Botões do mapa: som, tela cheia e claro ou escuro */
 .nav-tools { grid-area: 1 / 1; align-self: end; justify-self: end; z-index: 2; display: grid; gap: 10px; margin: 0 10px 32px 0; }
 .nav-tools button { width: 52px; height: 52px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--card); color: var(--text); box-shadow: 0 2px 10px #0005; }
 /* Só a rota: sobra uma faixa fina com o tempo que falta */

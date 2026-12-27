@@ -33,8 +33,10 @@ export const GUIDE = {
   ],
   localizacao: [
     { at: 'novo-lugar', title: 'Guardar um lugar', text: 'Comece por aqui: salve casa, trabalho ou outro lugar. O CEP preenche o endereço.' },
-    { at: 'abrir-rota', title: 'Abrir a rota', text: 'Toque neste botão para ver o caminho até o lugar, com distância, tempo e semáforos.', miss: 'Quando você salvar um lugar, aparece um botão ao lado do nome dele. Ele abre a rota com o caminho, a distância, o tempo e os semáforos.' },
+    { at: 'abrir-rota', title: 'Abrir a rota', text: 'Toque neste botão para ver o caminho até o lugar, com distância, tempo, semáforos e radares.', miss: 'Quando você salvar um lugar, aparece um botão ao lado do nome dele. Ele abre a rota com o caminho, a distância, o tempo, os semáforos e os radares.' },
     { at: 'trajeto', need: 'partner', title: 'Compartilhar o trajeto', text: 'A outra pessoa acompanha você no mapa e é avisada quando você chega.' },
+    { at: 'minha-rota', title: 'Do seu jeito', text: 'Deixe o seu veículo fixo e escolha a figura que mostra você no mapa: Papai Noel, raio, foguete e outras.' },
+    { at: 'avisos-caminho', title: 'Buracos e perigos', text: 'O que vocês marcam durante a rota fica nesta lista. Marque como resolvido quando o problema acabar.' },
     { at: 'semaforos', title: 'Aprender os semáforos', text: 'Se quiser, ligue aqui para o Lumus anotar quanto tempo você espera em cada um. Só você vê.' },
   ],
   automacoes: [
@@ -51,6 +53,7 @@ export const GUIDE = {
     { at: 'fin-mes', title: 'Um mês por vez', text: 'Use as setas para mudar de mês. Os totais logo abaixo acompanham.' },
     { at: 'fin-nova', title: 'Lançar', text: 'Toque em Dívida para o que você paga e em Receita para o que você recebe.' },
     { at: 'fin-pagar', title: 'Marcar como paga', text: 'Pagou? Toque no quadrado. O que falta pagar se ajusta na hora.' },
+    { at: 'fin-carteira', title: 'Carteira', text: 'Cadastre aqui seus bancos, com o saldo. Ao pagar uma dívida, escolha a conta e o saldo se ajusta.' },
     { at: 'fin-compras', title: 'Lista de compras', text: 'Monte a lista nesta aba. A soma dela entra sozinha nas dívidas do mês.' },
     { at: 'fin-planilha', title: 'Trazer do Excel', text: 'Já tem uma planilha? Traga por aqui. Você confere tudo antes de gravar.' },
   ],

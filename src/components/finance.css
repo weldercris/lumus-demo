@@ -20,7 +20,8 @@
 .fin-head { display: flex; align-items: center; gap: 10px; color: var(--area-text); }
 .fin-tabs { flex-wrap: nowrap; }
 .fin-tabs a { flex: 1; justify-content: center; padding: 0 8px; }
-@media (max-width: 380px) { .fin-tabs { gap: 4px; } .fin-tabs a { padding: 0 2px; font-size: .85rem; } }
+@media (max-width: 480px) { .fin-tabs { gap: 4px; } .fin-tabs a { padding: 0 2px; font-size: .9rem; } }
+@media (max-width: 380px) { .fin-tabs { gap: 3px; } .fin-tabs a { padding: 0 1px; font-size: .8rem; } }
 .fin-month { display: flex; gap: 8px; }
 .fin-month button { flex: none; width: 48px; border: 0; border-radius: 14px; background: var(--card); display: grid; place-items: center; }
 .fin-month select { text-align: center; text-align-last: center; font-size: 1.15rem; font-weight: 700; }
@@ -66,3 +67,37 @@
 .shop-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (min-width: 900px) { .fin-tabs, .fin-add, .fin-month { align-self: flex-start; min-width: 460px; } .fin-note { bottom: 24px; } }
 @media (min-width: 1200px) { .fin-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+/* Carteira */
+.minus { color: var(--wine); }
+.plus { color: var(--ok); }
+.wallet-hero { background: var(--ink); color: #fff; gap: 6px; }
+.wallet-hero strong { font-size: 2.2rem; font-weight: 800; line-height: 1.1; color: var(--lime); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.wallet-hero small { color: inherit; opacity: .8; }
+:is(.wallet-empty .btn, .cat-new) { align-self: flex-start; }
+.wallet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wallet-actions .btn { padding: 0 16px; }
+@media (max-width: 480px) { .wallet-actions .btn { flex: 1 0 auto; padding: 0 9px; } }
+.wallet-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 8px; }
+.wallet-card { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 14px; border: 0; border-radius: 16px; background: var(--card); text-decoration: none; }
+.wallet-card > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.wallet-card b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wallet-card.add { justify-content: center; background: transparent; border: 2px dashed var(--line); font-weight: 700; }
+.wallet-mark { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; }
+.wallet-top { flex-flow: row wrap; align-items: center; }
+.wallet-top > div { flex: 1; min-width: 140px; overflow-wrap: anywhere; }
+.wallet-top h2 { margin: 0; }
+.wallet-top > strong { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.wallet-top > p { flex-basis: 100%; overflow-wrap: anywhere; }
+.wallet-day { display: flex; flex-direction: column; gap: 6px; }
+.wallet-day h3 { margin: 6px 0 0; font-size: .9rem; font-weight: 600; color: var(--muted); }
+.wallet-day svg { flex: none; }
+/* Categorias */
+.dash-balance { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; }
+.dash-balance strong { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dash-card .pie { grid-template-columns: 1fr; gap: 12px; }
+.dash-card .pie svg { max-width: 160px; margin: 0 auto; }
+.cat-dot { flex: none; width: 20px; height: 20px; border-radius: 7px; }
+.cat-colors { display: grid; grid-template-columns: repeat(5, 44px); gap: 10px; }
+.cat-colors button { width: 44px; height: 44px; border: 0; border-radius: 14px; color: #fff; display: grid; place-items: center; }
+.cat-colors [aria-checked=true] { outline: 3px solid var(--text); outline-offset: 2px; }
+.cat-link { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }

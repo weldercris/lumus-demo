@@ -73,24 +73,22 @@ export function Lines({ title, note, points }) {
 }
 
 const point = (a, r) => `${(80 + r * Math.sin(a)).toFixed(3)} ${(80 - r * Math.cos(a)).toFixed(3)}`;
-// by: 'open' (falta pagar) ou 'total'
-export function Pie({ title, kinds, by }) {
+// by: 'open' (falta pagar) ou 'total'. A cor vem do grupo (categoria) ou do nome do tipo
+export const Pie = ({ title, kinds, by }) => slices(kinds, by).length > 0 && <section className="panel"><h2>{title}</h2><PieChart kinds={kinds} by={by} /></section>;
+export function PieChart({ kinds, by }) {
   const [on, setOn] = useState('');
-  const list = slices(kinds, by);
-  if (!list.length) return null;
+  const list = slices(kinds, by).map((s) => ({ ...s, color: s.color || KIND[s.label] }));
   let from = 0;
   const parts = list.map((s) => { const a = from * 2 * Math.PI; from += s.part; return { ...s, a, b: from * 2 * Math.PI }; });
   const over = (label) => ({ onPointerEnter: () => setOn(label), onPointerLeave: () => setOn('') });
   return (
-    <section className="panel"><h2>{title}</h2>
       <div className="pie">
         <svg viewBox="0 0 160 160" aria-hidden>
           {parts.map((s) => (s.part > 0.9999
-            ? <circle key={s.label} cx="80" cy="80" r="78" fill={KIND[s.label]} />
-            : <path key={s.label} className={on && on !== s.label ? 'dim' : undefined} fill={KIND[s.label]} d={`M80 80L${point(s.a, 78)}A78 78 0 ${s.b - s.a > Math.PI ? 1 : 0} 1 ${point(s.b, 78)}Z`} {...over(s.label)} />))}
+            ? <circle key={s.label} cx="80" cy="80" r="78" fill={s.color} />
+            : <path key={s.label} className={on && on !== s.label ? 'dim' : undefined} fill={s.color} d={`M80 80L${point(s.a, 78)}A78 78 0 ${s.b - s.a > Math.PI ? 1 : 0} 1 ${point(s.b, 78)}Z`} {...over(s.label)} />))}
         </svg>
-        <ul className="chart-key">{parts.map((s) => <li key={s.label} className={on === s.label ? 'on' : undefined} {...over(s.label)}><i style={{ background: KIND[s.label] }} /><span>{s.label}</span><strong>{real(s.value)}<small>{percent(s.part)}</small></strong></li>)}</ul>
+        <ul className="chart-key">{parts.map((s) => <li key={s.label} className={on === s.label ? 'on' : undefined} {...over(s.label)}><i style={{ background: s.color }} /><span>{s.label}</span><strong>{real(s.value)}<small>{percent(s.part)}</small></strong></li>)}</ul>
       </div>
-    </section>
   );
 }

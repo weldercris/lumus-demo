@@ -13,8 +13,10 @@ import { areaHref, shownAreas } from '../lib/areas.js';
 import { useChat } from '../lib/chat.js';
 import { useGuide } from '../lib/guide.js';
 import { markTour, tourSeen } from '../lib/tour.js';
-import { monthSummary, real } from '../lib/finance.js';
+import { monthCategories, monthSummary, real, walletsTotal } from '../lib/finance.js';
+import { PieChart } from '../components/Charts.jsx';
 import { DayCards, Tile } from '../components/DayCards.jsx';
+import '../components/finance.css';
 
 const total = (rows) => rows.reduce((a, r) => a + Math.round(Number(r.amount || 0) * 100), 0) / 100;
 
@@ -35,7 +37,7 @@ export default function Hoje() {
   // Sem as finanças o resto da tela continua valendo
   const [finance, setFinance] = useState(null);
   const withFinance = on('financas');
-  useEffect(() => { if (withFinance) api.rpc('finance_data').then((d) => d && d.debts.length + d.incomes.length > 0 && setFinance(monthSummary(d, today().slice(0, 7)))).catch(() => {}); }, [withFinance]);
+  useEffect(() => { if (withFinance) api.rpc('finance_data').then((d) => d && d.debts.length + d.incomes.length + d.wallets.length > 0 && setFinance({ ...monthSummary(d, today().slice(0, 7)), by: monthCategories(d, today().slice(0, 7)), balance: d.wallets.length ? walletsTotal(d.wallets) : null })).catch(() => {}); }, [withFinance]);
   const rows = (table) => sources[table].rows || [];
   const now = today();
   const soon = today(7);
@@ -141,10 +143,13 @@ export default function Hoje() {
             </section>
             <div className="dash-cards">
                 {finance && <Card title="Finanças do mês" icon={areas.financas.icon} color={areas.financas.color} to={areaHref('financas')}>
+                  {finance.balance !== null && <Link className="dash-balance" to={`${areaHref('financas')}/carteira`}><span>Saldo nas contas</span><strong className={finance.balance < 0 ? 'minus' : undefined}>{real(finance.balance)}</strong></Link>}
                   <Bar label="Receitas" value={real(finance.income)} percent={(finance.income / Math.max(finance.income, finance.debts, 1)) * 100} />
                   <Bar label="Dívidas" value={real(finance.debts)} percent={(finance.debts / Math.max(finance.income, finance.debts, 1)) * 100} />
                   <Bar label="Já pago" value={real(finance.debts - finance.open)} percent={((finance.debts - finance.open) / Math.max(finance.debts, 1)) * 100} />
                 </Card>}
+                {finance?.by.debts.length > 0 && <Card title="Dívidas por categoria" icon={areas.financas.icon} color={areas.financas.color} to={areaHref('financas')}><PieChart kinds={finance.by.debts} by="total" /></Card>}
+                {finance?.by.incomes.length > 0 && <Card title="Receitas por categoria" icon={areas.financas.icon} color={areas.financas.color} to={areaHref('financas')}><PieChart kinds={finance.by.incomes} by="total" /></Card>}
                 {!finance && has('financas', 'transactions') && <Card title="Finanças do mês" icon={areas.financas.icon} color={areas.financas.color} to={areaPath('financas', 'transactions')} empty={!month.length && 'Nenhum lançamento neste mês.'}>
                   <Bar label="Entradas" value={money(income)} percent={(income / Math.max(income, expense, 0.01)) * 100} />
                   <Bar label="Saídas" value={money(expense)} percent={(expense / Math.max(income, expense, 0.01)) * 100} />

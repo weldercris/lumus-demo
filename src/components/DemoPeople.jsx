@@ -16,6 +16,7 @@ export default function DemoPeople() {
         <button type="button" className="btn ghost" onClick={reset}><RotateCcw aria-hidden size={18} /> Voltar ao começo</button>
       </div>
       <p className="muted">Troque para ver o que cada pessoa enxerga: o que é só de uma não aparece para a outra. O que você muda fica só neste navegador.</p>
+      <p><a href="/por-dentro.html">Veja como o Lumus foi feito</a></p>
       {confirmModal}
     </section>
   );

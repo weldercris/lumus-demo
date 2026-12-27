@@ -1,5 +1,14 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.29', date: '2026-12-27', title: 'Carteira, radares e rota do seu jeito', items: [
+    'Finanças tem a aba Carteira: cadastre suas contas de banco, poupança, dinheiro ou vale, cada uma com o seu saldo e extrato.',
+    'Lance entradas, saídas e transferências entre contas. Se o banco mostrar outro valor, use Acertar saldo.',
+    'Ao marcar uma dívida como paga ou uma receita como recebida, escolha a conta e o saldo se ajusta. Desmarcar devolve o dinheiro.',
+    'Crie categorias e escolha uma em cada dívida e receita. O gráfico por categoria aparece em Hoje e em Finanças.',
+    'Na rota, de carro ou moto, o Lumus avisa os radares fixos do caminho, com o limite de velocidade quando ele é conhecido, na tela e com som. O botão de alto-falante liga e desliga o som.',
+    'Na rota, marque buraco, obra, alagamento ou lugar perigoso com dois toques. Vocês dois são avisados ao passar por ali, e a lista fica em Localização.',
+    'Em Localização, Minha rota guarda o seu veículo fixo e troca a seta do mapa por uma figura: Papai Noel, raio, foguete, gato e várias outras.',
+  ] },
   { version: '2.28', date: '2026-12-26', title: 'Semáforos vistos de mais longe', items: [
     'Na rota, o aviso do próximo semáforo aparece a partir de 1 km, e os semáforos do caminho continuam no mapa quando você afasta o zoom.',
     'Os semáforos da rota agora vêm de uma lista do próprio Lumus, com o Brasil todo. Antes, o serviço que informava onde eles ficam podia recusar o pedido, e nenhum aparecia.',

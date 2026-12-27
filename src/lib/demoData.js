@@ -1,6 +1,7 @@
 // Dados de exemplo da demonstração. Tudo inventado; as datas são contadas a partir de hoje
 import { AREAS } from './entities.js';
-import { DEBT_KINDS, END, FIFTH, LATE, START } from './finance.js';
+import { COLORS, decimal, DEBT_KINDS, END, FIFTH, itemTotal, LATE, START } from './finance.js';
+import { endOf } from './reportMath.js';
 import { EVERY_DAY, nextAt } from './schedule.js';
 import { today } from './scope.js';
 
@@ -35,14 +36,18 @@ function finance() {
   const stamp = { created_at: ago(20 * DAY), updated_at: ago(20 * DAY), updated_by: 'u1' };
   const day = Number(today().slice(8));
   const debts = [], incomes = [], debt_items = [];
+  const finance_categories = ['Moradia', 'Mercado', 'Saúde e academia', 'Compras parceladas', 'Trabalho', 'Transporte'].map((title, i) => ({ id: crypto.randomUUID(), title, color: COLORS[i], created_at: ago(30 * DAY) }));
+  const CATEGORY = { Aluguel: 0, 'Condomínio': 0, Energia: 0, Internet: 0, 'Mercado do mês': 1, 'Vale-alimentação': 1, Academia: 2, Notebook: 3, 'Sofá': 3, 'Salário da Ana': 4, 'Salário do Leo': 4, 'Projeto extra': 4, IPVA: 5, 'Conserto da bicicleta': 5 };
+  const category_id = (title) => finance_categories[CATEGORY[title]]?.id ?? null;
   const debt = (k, title, amount, due, period, kind, more) => {
     const m = month(k); const paid = k < 0 || (k === 0 && due < day);
-    const d = { id: crypto.randomUUID(), title, amount: amount.toFixed(2), due: m, due_date: `${m}-${String(due).padStart(2, '0')}`, period, status: paid ? 'Pago' : 'Em aberto', kind, installment: null, installments: null, notes: null, shopping: null, ...stamp, ...more };
+    const d = { id: crypto.randomUUID(), title, amount: amount.toFixed(2), due: m, due_date: `${m}-${String(due).padStart(2, '0')}`, period, status: paid ? 'Pago' : 'Em aberto', kind, installment: null, installments: null, notes: null, shopping: null, category_id: category_id(title), ...stamp, ...more };
     debts.push(d); return d;
   };
   const list = (k, title, items, done) => {
     const d = debt(k, title, 0, 27, END, FOOD_CASH, { shopping: true, due_date: null });
     items.forEach(([name, quantity, price], i) => debt_items.push({ id: crypto.randomUUID(), debt_id: d.id, title: name, quantity: quantity.toFixed(3), price: price === null ? null : price.toFixed(2), done: i < done, created_at: ago(DAY - i), created_by: 'u1' }));
+    d.amount = decimal(debt_items.filter((i) => i.debt_id === d.id).reduce((s, i) => s + (itemTotal(i) ?? 0), 0));
   };
   for (let k = -4; k <= 8; k++) {
     const wave = Math.abs((k * 137) % 11) * 31; // varia de um mês para outro, sempre igual
@@ -55,7 +60,7 @@ function finance() {
     if (k <= 5) debt(k, 'Notebook', 349.9, 18, END, PARCEL, { installment: 7 + k, installments: 12 });
     if (k <= 2) debt(k, 'Sofá', 219, 22, END, PARCEL, { installment: 8 + k, installments: 10 });
     if (month(k).endsWith('-01')) debt(k, 'IPVA', 1130, 20, END, TAX, { notes: 'Cota única com desconto.' });
-    const income = (title, amount, period, kind = 'Dinheiro') => incomes.push({ id: crypto.randomUUID(), title, amount: amount.toFixed(2), month: month(k), period, kind, notes: null, ...stamp });
+    const income = (title, amount, period, kind = 'Dinheiro') => incomes.push({ id: crypto.randomUUID(), title, amount: amount.toFixed(2), month: month(k), period, kind, notes: null, category_id: category_id(title), ...stamp });
     income('Salário da Ana', 3400, FIFTH); income('Salário do Leo', 2950, FIFTH);
     income('Vale-alimentação', 620, START, 'Alimentação');
     if (k % 3 !== 1) income('Projeto extra', 480 + wave, END);
@@ -64,7 +69,19 @@ function finance() {
   list(-1, 'Mercado do mês', [['Arroz 5 kg', 1, 27.9], ['Feijão', 3, 8.49], ['Café', 2, 21.9], ['Azeite', 1, 34.9]], 4);
   list(0, 'Mercado do mês', [['Arroz 5 kg', 1, 28.5], ['Café', 2, 22.4], ['Leite', 12, 5.29], ['Queijo minas', 0.45, 49.9], ['Frutas da semana', 1, 45], ['Detergente', 4, 2.79], ['Chocolate', 2, null]], 3);
   list(1, 'Aniversário do Leo', [['Bolo', 1, 95], ['Balões', 2, 12.9], ['Suco', 4, 9.5]], 0);
-  return { debts, incomes, debt_items, finance_imports: [] };
+  // Carteira: o que já entrou e saiu neste mês
+  const wallet = (title, kind, bank, opening, i) => ({ id: crypto.randomUUID(), title, kind, bank, opening: opening.toFixed(2), in_total: kind !== 'Vale', notes: null, created_at: ago(20 * DAY - i) });
+  const wallets = [wallet('Conta da casa', 'Conta corrente', 'Nubank', 1480.35, 0), wallet('Conta do Leo', 'Conta corrente', 'Itaú', 612.9, 1), wallet('Reserva', 'Poupança', 'Caixa', 5200, 2), wallet('Vale-alimentação', 'Vale', null, 184.6, 3)];
+  const [home, his, savings, food] = wallets.map((w) => w.id);
+  const wallet_moves = [];
+  const move = (title, amount, date, more) => wallet_moves.push({ id: crypto.randomUUID(), from_id: null, to_id: null, title, amount: Number(amount).toFixed(2), date, debt_id: null, income_id: null, notes: null, created_at: ago(DAY - wallet_moves.length), created_by: 'u1', ...more });
+  const first = `${month(0)}-01`;
+  incomes.filter((i) => i.month === month(0) && i.period !== END).forEach((i) => move(i.title, i.amount, first, { income_id: i.id, to_id: i.title.includes('Leo') ? his : i.kind === 'Dinheiro' ? home : food }));
+  debts.filter((d) => d.due === month(0) && d.status === 'Pago').forEach((d) => move(d.title, d.amount, d.due_date, { debt_id: d.id, from_id: home }));
+  move('Guardar para a viagem', 300, first, { from_id: his, to_id: savings });
+  move('Padaria', 18.9, today(), { from_id: home });
+  move('Feira', 46.5, today(), { from_id: food });
+  return { debts, incomes, debt_items, finance_imports: [], finance_categories, wallets, wallet_moves };
 }
 
 export function seed() {
@@ -84,6 +101,7 @@ export function seed() {
   const task = (agent, o) => ({ id: crypto.randomUUID(), owner_id: 'u1', agent_id: agent.id, from_agent: null, by_agent: false, details: null, urgent: false, status: 'fila', note: null, answer: null, created_at: ago(DAY), updated_at: ago(HOUR), ...o });
   const quoteLast = (list) => { list[4].reply_to = list[3].id; return list; }; // a pipoca responde aos ingressos
   const say = (sender_id, minutes, body, read = true) => ({ id: crypto.randomUUID(), sender_id, recipient_id: sender_id === 'u1' ? 'u2' : 'u1', body, created_at: ago(minutes), read_at: read ? ago(minutes - 1) : null });
+  const mark = (o, minutes, note = null, more) => { const r = { ...row({ note, resolved_at: null, seen_at: ago(minutes), created_at: ago(minutes), ...o }), ...more }; return { ...r, expires_at: endOf(r) }; };
   const past = (owner_id, dest_name, spot, vehicle, days, minutes, status = 'arrived') => ({ id: crypto.randomUUID(), owner_id, vehicle, dest_name, dest_lat: spot.lat, dest_lng: spot.lng, dest_radius: 150, status, started_at: ago(days * DAY + minutes), ended_at: ago(days * DAY), lat: null, lng: null, accuracy: null, last_at: ago(days * DAY), gap_since: null });
   const notice = (user_id, minutes, title, body, url, read) => ({ id: crypto.randomUUID(), user_id, title, body, url, created_at: ago(minutes), read_at: read ? ago(minutes - 5) : null });
 
@@ -118,7 +136,7 @@ export function seed() {
     prayers: [row({ title: 'Saúde da família', answered: false }), row({ title: 'Trabalho novo do Leo', answered: true })],
     books: [row({ title: 'Dom Casmurro', author: 'Machado de Assis', status: 'lendo', current_page: 96, total_pages: 256, visibility: 'shared' }), leo({ title: 'Vidas Secas', author: 'Graciliano Ramos', status: 'lendo', current_page: 40, total_pages: 176, visibility: 'shared' }), row({ title: 'A Hora da Estrela', author: 'Clarice Lispector', status: 'quero_ler', visibility: 'shared' })],
     reading_notes: [row({ title: 'Dom Casmurro: o narrador', notes: 'Dá para confiar nele?', visibility: 'shared' })],
-    bills: [], transactions: [], finance_categories: [], accounts: [], finance_checkups: [],
+    bills: [], transactions: [], accounts: [], finance_checkups: [],
     ...finance(),
     events: [
       event('Treino', 'treino', 0, '18:30', '19:30', { recurrence: 'weekly', visibility: 'shared' }), event('Jantar a dois', 'coracao', 1, '20:00', '22:00', { location: 'Restaurante da esquina', google: 'enviado' }),
@@ -144,6 +162,10 @@ export function seed() {
       task(helper, { title: 'Organizar a lista de compras', status: 'fazendo' }), task(helper, { title: 'Resumir a semana', urgent: true }), task(helper, { title: 'Comparar planos de internet', status: 'entregue', note: 'O plano atual ainda é o mais barato.' }),
     ],
     signal_stops: [[1, 34], [1, 21], [2, 48], [3, 12]].map(([signal_id, wait], i) => row({ signal_id, heading: 90, gap: 10, stopped_at: ago((i + 1) * DAY), left_at: new Date(Date.parse(ago((i + 1) * DAY)) + wait * 1000).toISOString() })),
+    // Em cima dos caminhos entre os SPOTS: os dois primeiros da República ao Parque, os outros da República ao Museu
+    road_reports: [mark({ kind: 'obra', lat: -23.55379, lng: -46.63723 }, 3 * DAY, 'Faixa da direita fechada'), mark({ kind: 'buraco', lat: -23.56596, lng: -46.64085, owner_id: 'u2' }, 2 * DAY),
+      mark({ kind: 'buraco', lat: -23.547973, lng: -46.642699, owner_id: 'u2' }, 6 * DAY, 'Fundo, perto do meio-fio'), mark({ kind: 'lombada', lat: -23.554729, lng: -46.648853 }, 9 * DAY), mark({ kind: 'acidente', lat: -23.558123, lng: -46.653503, owner_id: 'u2' }, 50),
+      mark({ kind: 'perigo', lat: -23.551735, lng: -46.645003 }, 20 * DAY, 'Semáforo apagado', { resolved_at: ago(4 * DAY) })],
     telegram_links: [], push_subscriptions: [],
   };
 }

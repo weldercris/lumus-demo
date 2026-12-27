@@ -1,0 +1,31 @@
+/* Avisos do caminho: escolha na rota, pontos no mapa e lista em Localização */
+.report-dot { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; color: #fff; }
+.report-dot.small { width: 36px; height: 36px; }
+.report-pin { width: 38px; height: 38px; display: grid; place-items: center; border: 3px solid #fff; border-radius: 12px; color: #fff; box-shadow: 0 2px 6px #0006; }
+
+/* O painel fica dentro de .nav-tools, então os botões dele desfazem o redondo de lá */
+.nav-tools button:disabled { opacity: 1; color: var(--muted); }
+dialog.report { width: min(560px, calc(100vw - 20px)); margin: auto auto calc(10px + env(safe-area-inset-bottom)); padding: 16px; }
+dialog.report[open], dialog.report form { display: flex; flex-direction: column; gap: 14px; }
+dialog.report header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+dialog.report h2 { font-size: 1.35rem; }
+dialog.report button { width: auto; height: auto; min-height: 56px; padding: 8px 14px; border-radius: 16px; background: var(--card); box-shadow: none; font-weight: 700; }
+dialog.report button.shut { width: 48px; min-height: 48px; padding: 0; border-radius: 50%; }
+dialog.report button.main { background: var(--lime); color: #1B1840; }
+.report-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+dialog.report .report-kinds button { min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px; text-align: center; line-height: 1.15; }
+.report-done { display: flex; align-items: center; gap: 14px; }
+.report-done p { display: flex; flex-direction: column; min-width: 0; }
+.report-done strong { font-size: 1.3rem; line-height: 1.2; }
+.report-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.report-done ~ .report-actions .main { grid-column: 1 / -1; }
+@media (min-width: 600px) {
+  .report-kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .report-done ~ .report-actions { grid-template-columns: repeat(3, 1fr); }
+  .report-done ~ .report-actions .main { grid-column: auto; }
+}
+@media (min-width: 900px) { dialog.report { margin: auto; } }
+
+dialog.report-form .map { height: min(300px, 40dvh); }
+.report-fixed summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.report-fixed[open] { display: flex; flex-direction: column; gap: 8px; }

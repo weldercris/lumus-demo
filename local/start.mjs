@@ -183,6 +183,12 @@ if (psql("select not exists (select 1 from information_schema.columns where tabl
 if (psql("select to_regclass('public.signal_stops') is null") === 't') {
   psql(`${readFileSync('supabase/migrations/039_signals.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
 }
+if (psql("select to_regclass('public.wallets') is null") === 't') {
+  psql(`${readFileSync('supabase/migrations/040_wallet.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
+if (psql("select to_regclass('public.road_reports') is null") === 't') {
+  psql(`${readFileSync('supabase/migrations/041_road_reports.sql', 'utf8')}\nnotify pgrst, 'reload schema';`);
+}
 // PIN de exemplo para quem ainda não tem, conferido como na função login (o segredo local é o LOCAL_JWT_SECRET)
 const pins = { a: ['+5511900000001', '4826'], b: ['+5511900000002', '5937'] };
 for (const [k, [phone, pin]] of Object.entries(pins)) {
