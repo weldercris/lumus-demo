@@ -8,7 +8,7 @@ import Avatar from '../components/Avatar.jsx';
 import { LocationCard, LocationView, ShareLocation, TripCard } from '../components/ChatLocation.jsx';
 import { Quote, ReplyBar, ReplyRow } from '../components/ChatReply.jsx';
 import { useConfirm } from '../components/Confirm.jsx';
-import Navigation from '../components/Navigation.jsx';
+import Navigation, { WatchTrip } from '../components/Navigation.jsx';
 import ScheduleForm from '../components/ScheduleForm.jsx';
 import ScheduledList, { useScheduled } from '../components/ScheduledList.jsx';
 import { api } from '../lib/api.js';
@@ -55,7 +55,7 @@ function Conversa({ peer, tabs }) {
   const [fail, setFail] = useState('');
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [local, setLocal] = useState(null); // { share } escolhe o que enviar, { view } abre a localização recebida, { route } a rota até ela
+  const [local, setLocal] = useState(null); // { share } escolhe o que enviar, { view } abre a localização recebida, { route } a rota até ela, { trip } a rota que a outra pessoa compartilhou
   const files = usePending();
   const [menu, setMenu] = useState(false); // no celular, os botões ficam atrás do +
   const [photo, setPhoto] = useState(null);
@@ -161,7 +161,7 @@ function Conversa({ peer, tabs }) {
                 {m.audio_path && !picked ? <AudioPlayer load={() => audioUrl(m.audio_path, (p) => api.getMedia('chat-audio', p))} seconds={m.audio_seconds} label={`áudio de ${mine ? 'você' : peer.name}`} />
                 : m.lat != null && !picked ? <LocationCard onOpen={() => setLocal({ view: m })} />
                 : m.file_path && !picked ? <FileMessage message={m} onOpen={() => (isImage(m.file_path) ? setPhoto({ path: m.file_path, name: m.file_name }) : openFile('chat-files', m.file_path, m.file_name).catch((e) => setFail(e.message)))} />
-                : m.trip_id && !picked ? <TripCard message={m} />
+                : m.trip_id && !picked ? <TripCard message={m} onWatch={(trip) => setLocal({ trip })} />
                 /* Na seleção, tocar marca a mensagem em vez de abrir o link */
                 : <p>{picked ? m.body : linked(m.body)}</p>}
                 <small>{new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{mine && m.read_at && <> · lida <CheckCheck aria-hidden size={14} /></>}</small>
@@ -199,6 +199,7 @@ function Conversa({ peer, tabs }) {
     {photo && <PhotoView bucket="chat-files" file={photo} onClose={() => setPhoto(null)} />}
     {local?.share && <ShareLocation peer={peer} reply={answered?.id} onClose={() => setLocal(null)} onSent={() => { atEnd.current = true; setReply(null); }} onError={setFail} />}
     {local?.view && <LocationView message={local.view} name={local.view.sender_id === user.id ? '' : peer.name} onClose={() => setLocal(null)} onRoute={user.guest_of || local.view.sender_id === user.id ? undefined : (route) => setLocal({ route })} />}
+    {local?.trip && <WatchTrip trip={local.trip} onClose={() => setLocal(null)} />}
     {local?.route && <Navigation dest={local.route} onClose={() => setLocal(null)} />}
     {plan && <ScheduleForm row={plan.row} peer={peer} text={text} onClose={() => setPlan(null)} onSaved={async () => { if (!plan.row) setText(''); setPlan(null); await later.reload(); }} />}
     </>

@@ -90,10 +90,10 @@ function status(t, now) {
 }
 
 // O cartão se atualiza com os trajetos, que o app já consulta. O resumo some depois de 15 dias e fica só o texto
-export function TripCard({ message: m }) {
+// onWatch: abre a rota da outra pessoa, só para ver
+export function TripCard({ message: m, onWatch }) {
   const { trips, refresh } = useLocationShare();
   const { user } = useSession();
-  const [open, setOpen] = useState(false);
   const trip = trips?.find((t) => t.id === m.trip_id);
   const [now, setNow] = useState(Date.now());
   const live = trip?.status === 'active';
@@ -103,23 +103,7 @@ export function TripCard({ message: m }) {
   useEffect(() => { if (missing) refresh(); }, [missing, refresh]);
   if (!trip) return <p>{m.body}</p>;
   const inside = <><i><RouteIcon aria-hidden size={22} /></i><span><strong>{m.body}</strong><em>{status(trip, now)}</em></span></>;
-  // Convidado não tem a tela Localização: acompanha em uma janela
-  if (user.guest_of) return <><button type="button" className="chat-place" disabled={!live} onClick={() => setOpen(true)}>{inside}</button>{open && <TripView trip={trip} text={status(trip, now)} onClose={() => setOpen(false)} />}</>;
+  // Convidado não tem a tela Localização: depois do fim, o cartão só informa
+  if (user.guest_of || (live && trip.owner_id !== user.id)) return <button type="button" className="chat-place" disabled={!live} onClick={() => onWatch(trip)}>{inside}</button>;
   return <Link to={`/localizacao?trajeto=${trip.id}`} className="chat-place">{inside}</Link>;
-}
-
-function TripView({ trip, text, onClose }) {
-  const { people } = useSession();
-  const who = people.find((p) => p.id === trip.owner_id);
-  const dest = { lat: trip.dest_lat, lng: trip.dest_lng, radius: trip.dest_radius };
-  const ref = useRef(null);
-  useEffect(() => { ref.current.showModal(); }, []);
-  return (
-    <dialog ref={ref} className="confirm" onClose={onClose} aria-label={`Trajeto até ${trip.dest_name}`}>
-      <h2>{who?.name || 'A outra pessoa'} a caminho de {trip.dest_name}</h2>
-      <Map live label={`Mapa do trajeto até ${trip.dest_name}`} color="#2B44B8" area={dest} markers={[{ id: 'destino', ...dest, icon: 'destino', label: trip.dest_name }, ...(trip.lat == null ? [] : [{ id: 'pessoa', lat: trip.lat, lng: trip.lng, icon: trip.vehicle, label: who?.name }])]} />
-      <p role="status">{text}</p>
-      <div className="actions"><button type="button" className="btn" onClick={onClose}>Fechar</button></div>
-    </dialog>
-  );
 }

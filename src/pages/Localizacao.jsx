@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { MapPin, Navigation as Arrow, Pencil, Play, Plus, Route as RouteIcon, Trash2, Zap } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { LOST_AFTER, VEHICLES, fmtMeters, fmtSpan, meters, useLocationShare } from '../lib/location.js';
@@ -12,7 +12,7 @@ import Map from '../components/Map.jsx';
 import NavPrefs from '../components/NavPrefs.jsx';
 import RoadReports from '../components/RoadReports.jsx';
 import SignalLearning from '../components/SignalLearning.jsx';
-import Navigation from '../components/Navigation.jsx';
+import Navigation, { WatchTrip } from '../components/Navigation.jsx';
 import PlaceForm from '../components/PlaceForm.jsx';
 import TripForm from '../components/TripForm.jsx';
 
@@ -26,7 +26,7 @@ function result(t) {
   return `Encerrado às ${hour(t.ended_at)}, antes de chegar.`;
 }
 
-function LiveTrip({ trip, onRoute }) {
+function LiveTrip({ trip, onRoute, onWatch }) {
   const { user, people } = useSession();
   const { sharing, problem, resume, end } = useLocationShare();
   const [points, setPoints] = useState([]);
@@ -63,6 +63,7 @@ function LiveTrip({ trip, onRoute }) {
         : <><p className="muted">Este aparelho não está enviando a posição.</p><button className="btn" disabled={busy} onClick={() => run(resume)}>Continuar neste aparelho</button></>)}
       {own && sharing && problem && <p role="alert" className="error">{problem}</p>}
       {fail && <p role="alert" className="error">{fail}</p>}
+      {!own && <button className="btn lime" onClick={() => onWatch(trip)}><Arrow aria-hidden size={18} /> Ver a rota de {name}</button>}
       {own && <button className="btn lime" onClick={() => onRoute({ name: trip.dest_name, ...dest })}><Arrow aria-hidden size={18} /> Ver rota</button>}
       {own && <button className="btn ghost" disabled={busy} onClick={stop}>Encerrar trajeto</button>}
       {confirmModal}
@@ -76,6 +77,9 @@ export default function Localizacao() {
   const places = useRows('places', ['name', true]);
   const [params, setParams] = useSearchParams();
   const [route, setRoute] = useState(null); // destino da rota aberta
+  const [watching, setWatching] = useState(null); // trajeto da outra pessoa, aberto como rota
+  const { key } = useLocation();
+  const shown = useRef(null);
   const [form, setForm] = useState(null); // { kind: 'trip' | 'place', row }
   const [fail, setFail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -84,6 +88,9 @@ export default function Localizacao() {
   const past = (trips || []).filter((t) => t.status !== 'active');
   // Quem abriu pelo aviso depois do fim vê o resultado
   const opened = past.find((t) => t.id === params.get('trajeto'));
+  // Quem tocou no aviso de um trajeto em andamento já cai na rota. Uma vez por toque
+  const called = active.find((t) => t.id === params.get('trajeto') && t.owner_id !== user.id);
+  useEffect(() => { if (called && shown.current !== key) { shown.current = key; setWatching(called); } }, [called, key]);
   const who = (t) => (t.owner_id === user.id ? 'Você' : people.find((p) => p.id === t.owner_id)?.name || 'Outra pessoa');
   const run = async (fn) => { setBusy(true); setFail(''); try { await fn(); } catch (e) { setFail(e.message); } setBusy(false); };
   const saved = async () => {
@@ -98,7 +105,7 @@ export default function Localizacao() {
       {(error || places.error || fail) && <p role="alert" className="error">{error || places.error || fail}</p>}
       {opened && <section className="panel" role="status"><h2>{who(opened)} · {opened.dest_name}</h2><p>{result(opened)}</p><button className="btn ghost" onClick={() => setParams({}, { replace: true })}>Entendi</button></section>}
       {!trips && !error && <p className="muted">Carregando…</p>}
-      {active.map((t) => <LiveTrip key={t.id} trip={t} onRoute={setRoute} />)}
+      {active.map((t) => <LiveTrip key={t.id} trip={t} onRoute={setRoute} onWatch={setWatching} />)}
       {trips && !mine && <button className="btn ghost" data-guide="trajeto" disabled={!places.rows} onClick={() => setForm({ kind: 'trip' })}><RouteIcon aria-hidden size={18} /> Compartilhar meu trajeto</button>}
 
       <section>
@@ -128,6 +135,7 @@ export default function Localizacao() {
       </section>}
 
       {route && <Navigation dest={route} onClose={() => setRoute(null)} />}
+      {watching && <WatchTrip key={watching.id} trip={watching} onClose={() => setWatching(null)} />}
       {form?.kind === 'trip' && <TripForm places={list} partner={partner} onClose={() => setForm(null)} onStarted={() => { setForm(null); setParams({}, { replace: true }); }} />}
       {form?.kind === 'place' && <PlaceForm place={form.row} canDelete={form.row?.owner_id === user.id} onClose={() => setForm(null)} onSaved={saved} />}
       {confirmModal}

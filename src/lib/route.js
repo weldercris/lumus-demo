@@ -67,6 +67,18 @@ export function prepare(route) {
   return { line, cum, total, seconds: route.duration, steps };
 }
 
+// Direção de um ponto a outro, em graus a partir do norte
+export const bearingOf = (a, b) => { const [dx, dy] = flat([a.lng, a.lat], [b.lng, b.lat]); return (Math.atan2(dx, dy) / R + 360) % 360; };
+
+// O ponto do caminho a tantos metros do começo
+export function pointAt(route, along) {
+  let i = route.cum.findIndex((c) => c > along);
+  if (i < 1) i = i ? route.line.length - 1 : 1;
+  const [a, b] = [route.line[i - 1], route.line[i]]; const len = route.cum[i] - route.cum[i - 1];
+  const t = len ? Math.max(0, Math.min(1, (along - route.cum[i - 1]) / len)) : 0; const [dx, dy] = flat(a, b);
+  return { lng: a[0] + t * (b[0] - a[0]), lat: a[1] + t * (b[1] - a[1]), index: i, bearing: (Math.atan2(dx, dy) / R + 360) % 360 };
+}
+
 // Onde a posição cai no caminho. Prefere a continuação de onde estava, porque o caminho pode passar duas vezes pelo mesmo lugar
 export function follow(route, pos, last = null) {
   const p = [pos.lng, pos.lat]; let best = null; let near = null;

@@ -94,11 +94,13 @@ export async function removeReport(user, id) {
 }
 
 // { reports, loaded, error }. Busca ao abrir, a cada minuto e quando a internet volta; muda na hora quando algo é marcado aqui
+// user vazio: quem não pode ver os avisos (convidado) não busca nada
 export function useReports(user) {
   const [reports, setReports] = useState(() => knownReports(user));
   const [loaded, setLoaded] = useState(Boolean(known[user]));
   const [error, setError] = useState('');
   useEffect(() => {
+    if (!user) return undefined;
     let on = true;
     const show = () => { const next = knownReports(user); setReports((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next)); };
     const load = () => { if (!document.hidden) loadReports(user).then(() => on && setError(''), (e) => on && setError(e.message)).finally(() => { if (on) { setLoaded(true); show(); } }); };

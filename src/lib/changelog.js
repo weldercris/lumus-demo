@@ -1,5 +1,9 @@
 // Mais nova primeiro. Toda mudança que o casal percebe entra aqui, na linguagem deles
 export const CHANGELOG = [
+  { version: '2.30', date: '2026-12-27', title: 'A rota de quem está a caminho', items: [
+    'Quem recebe uma rota agora vê a mesma tela de quem está dirigindo: o caminho, a próxima curva, o tempo que falta, os semáforos e os radares. É só para acompanhar, sem som.',
+    'Para abrir, toque no aviso, no cartão da conversa ou em Ver a rota, em Localização.',
+  ] },
   { version: '2.29', date: '2026-12-27', title: 'Carteira, radares e rota do seu jeito', items: [
     'Finanças tem a aba Carteira: cadastre suas contas de banco, poupança, dinheiro ou vale, cada uma com o seu saldo e extrato.',
     'Lance entradas, saídas e transferências entre contas. Se o banco mostrar outro valor, use Acertar saldo.',
